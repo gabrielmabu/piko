@@ -898,7 +898,9 @@ class Ferramentas(
         fun oQueElaViu() = foi(if (enter) celular.enter(item.no) else celular.tocar(item.no, false))
         if (juizo.peso == Peso.TOQUE) return oQueElaViu() // com um banco, uma vez só
         if (!enter && oQueElaViu()) return true
-        if (enter && botao()?.let { foi(celular.tocar(it, false)) } == true) return true
+        // O cartão acabou de sair, e a tela pode estar se ajeitando. Sem esperar o botão, o Enter pularia linha no lugar de enviar.
+        fun botaoComCalma() = (1..5).firstNotNullOfOrNull { vez -> botao() ?: null.also { if (vez < 5) celular.dormir(300) } }
+        if (enter && botaoComCalma()?.let { foi(celular.tocar(it, false)) } == true) return true
         if (botao()?.let { foi(celular.tocarEm(it.caixa.x, it.caixa.y)) } == true) return true
         return enter && oQueElaViu()
     }

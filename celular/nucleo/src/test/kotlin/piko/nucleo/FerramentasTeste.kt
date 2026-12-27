@@ -292,6 +292,19 @@ class FerramentasTeste {
     }
 
     @Test
+    fun `o botao que demora a aparecer depois do cartao e esperado, e o enter nao pula linha`() {
+        val f = ferramentas("avisa a Maria que eu chego às 8", conversa("Maria", ""))
+        val pronta = conversa("Maria", "Chego às 8")
+        // O cartão saiu, e a tela ainda se ajeita: tudo está lá, menos o botão, que é o último.
+        val semBotao = Foto(pronta.pacote, pronta.app, pronta.raizes.map { r -> No(caixa = r.caixa, filhos = r.filhos.filter { it.descricao != "Enviar" }) }, pronta.altura)
+        celular.efeitos["escrever Mensagem"] = { celular.tela = pronta }
+        pessoa.durante = { celular.tela = semBotao }
+        celular.aoDormir = { if (celular.feitos.size == 1) celular.tela = pronta }
+        assertEquals("escrevi, e a mensagem foi", f.escrever("Mensagem", "Chego às 8", enter = true).feito)
+        assertEquals(listOf("escrever Chego às 8", "tocar Enviar"), celular.feitos)
+    }
+
+    @Test
     fun `sem o botao de enviar, vale o enter, e se ele so pula linha a IA fica sabendo`() {
         fun semBotao(escrito: String) = foto("WhatsApp", "com.whatsapp", texto("Maria"), campo("Mensagem", escrito), icone("Emoji"))
         for (envia in listOf(true, false)) {

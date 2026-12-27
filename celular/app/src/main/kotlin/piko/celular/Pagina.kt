@@ -24,6 +24,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
+import java.lang.ref.WeakReference
 
 /** Uma tela do próprio Piko: uma coluna de cartões que rola. Ela se monta de novo sempre que aparece. */
 abstract class Pagina : Activity() {
@@ -54,6 +55,7 @@ abstract class Pagina : Activity() {
         if (PikoServico.vivo == null && Config(this).ligar && Volta.liberada(this)) Volta.ligar(this)
         super.onResume()
         volta = false
+        ultima = WeakReference(this)
         PikoServico.pagina = this // a lista de recentes abre por cima, e esta tela nem para: quem vê isso é o serviço
         refazer()
     }
@@ -70,7 +72,9 @@ abstract class Pagina : Activity() {
      */
     fun sair() {
         val apagou = !getSystemService(PowerManager::class.java).isInteractive
-        if (volta || apagou || isFinishing || isChangingConfigurations) return
+        // Num celular lento, só fico sabendo que saí depois de ela já ter me aberto de novo, e fecharia a tela nova.
+        val outra = ultima?.get()?.let { it !== this && it.taskId == taskId && !it.isFinishing } == true
+        if (outra || volta || apagou || isFinishing || isChangingConfigurations) return
         getSystemService(ActivityManager::class.java).appTasks.filter { it.taskInfo.taskId == taskId }.forEach { it.finishAndRemoveTask() }
     }
 
@@ -313,5 +317,8 @@ abstract class Pagina : Activity() {
     companion object {
         /** A pessoa saiu daqui para ligar o serviço, e quer voltar quando ele ligar. */
         var ligando = false
+
+        /** A tela do Piko que apareceu por último. */
+        private var ultima: WeakReference<Pagina>? = null
     }
 }

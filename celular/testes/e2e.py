@@ -1657,6 +1657,15 @@ def preparar_celular(pessoa):
     celular("pm", "revoke", PIKO, "android.permission.WRITE_SECURE_SETTINGS")
     celular("appops", "set", PIKO, "GET_USAGE_STATS", "default")
     celular("settings", "put", "global", "development_settings_enabled", "0")
+    ficou = []
+    for _ in range(3):  # sair e voltar logo: a tela antiga, que ainda está saindo, não pode levar a nova
+        abrir_tela("InicioActivity")
+        celular("input", "keyevent", "KEYCODE_HOME")
+        abrir_tela("InicioActivity")
+        time.sleep(4)
+        frente = re.search(r"ResumedActivity.*? (\S+/\S+)", celular("dumpsys", "activity", "activities"))
+        ficou.append(frente and frente[1])
+    conferir("sair do Piko e abrir de novo na hora não fecha a tela", all(PIKO in (f or "") for f in ficou))
     abrir_tela("InicioActivity")
     time.sleep(4)
     fotografar("preparar-inicio")

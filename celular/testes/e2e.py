@@ -1660,7 +1660,8 @@ def preparar_celular(pessoa):
     ficou = []
     for _ in range(3):  # sair e voltar logo: a tela antiga, que ainda está saindo, não pode levar a nova
         abrir_tela("InicioActivity")
-        celular("input", "keyevent", "KEYCODE_HOME")
+        # Pela tecla, a tela inicial às vezes só vem depois de o Piko já ter aberto de novo.
+        celular("am", "start", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.HOME")
         abrir_tela("InicioActivity")
         time.sleep(4)
         frente = re.search(r"ResumedActivity.*? (\S+/\S+)", celular("dumpsys", "activity", "activities"))

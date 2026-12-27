@@ -253,8 +253,8 @@ class Atendimento(private val servico: PikoServico) : Presenca, Pessoa {
         fecharAvisos()
         return conversa.naVez {
             if (!avisar(Cartao("Vou ouvir o áudio de ${n.de}", listOf("No" to n.app.nome), sim = "Ouvir"))) return@naVez ""
-            transcrever(celular, n, abrir).also { celular.tecla(Tecla.VOLTAR) }
-        }
+            transcrever(celular, n, abrir).also { if (servico.frente() == n.app.pacote) celular.tecla(Tecla.VOLTAR) }
+        }.also { naTela { if (livre()) descansar() } } // o que vier depois abre o painel de novo
     }
 
     /** A tela está à vista, e nem ela nem eu estamos no meio de algo comigo. */

@@ -186,6 +186,18 @@ class AtendenteTeste {
             assertEquals(emptyList(), c.feitos)
         }
         assertEquals(null, transcrever(certo, audio) { false })
+
+        // O aplicativo demora a abrir, e o botão chega depois da conversa.
+        val lento = celular("João Aurora", botao("Transcrever"))
+        val pronta = lento.tela
+        lento.tela = foto("Tela inicial", "com.android.launcher3")
+        var esperas = 0
+        lento.aoDormir = {
+            if (++esperas == 3) lento.tela = conversaCom("João Aurora", listOf(texto("Oi")))
+            if (esperas == 5) lento.tela = pronta
+        }
+        assertEquals("Preciso de cinco caixas", transcrever(lento, audio) { true })
+        assertEquals(listOf("tocar Transcrever"), lento.feitos)
     }
 
     @Test

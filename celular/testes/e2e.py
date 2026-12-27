@@ -364,7 +364,8 @@ def mostrar_registro(desde):
     boas = [
         x
         for x in linhas
-        if re.search(f"{dele}|{sistema}", x) and not re.search("PikoTeste|WindowManagerShell|CoreBackPreview", x)
+        if re.search(f"{dele}|{sistema}", x)
+        and not re.search("PikoTeste|WindowManagerShell|CoreBackPreview|EGL_emulation", x)
     ]
     for linha in boas[-250:]:
         print("REGISTRO", linha[:260], flush=True)

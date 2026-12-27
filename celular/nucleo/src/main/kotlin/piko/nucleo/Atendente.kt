@@ -289,11 +289,14 @@ private val TRANSCREVER = Regex("^(?:transcrever|ver transcricao|transcribe|view
  */
 fun transcrever(celular: Aparelho, n: Notificacao, abrir: () -> Boolean): String? {
     if (!abrir()) return null
-    celular.dormir(1500)
-    celular.esperarQuieta()
-    val tela = Leitor().ler(celular.olhar())
-    if (tela.pacote != n.app.pacote || tela.topoIncerto || normalizar(n.de) !in normalizar(tela.topo)) return null
-    val botao = tela.itens.lastOrNull { it.tipo == Tipo.BOTAO && TRANSCREVER.containsMatchIn(normalizar(it.nome)) } ?: return null
+    // Fechado há tempo, o aplicativo demora a abrir. E o botão pode chegar depois da conversa.
+    fun conversa() = Leitor().ler(celular.olhar()).takeIf { it.pacote == n.app.pacote && !it.topoIncerto && normalizar(n.de) in normalizar(it.topo) }
+    fun botaoEm(tela: Tela) = tela.itens.lastOrNull { it.tipo == Tipo.BOTAO && TRANSCREVER.containsMatchIn(normalizar(it.nome)) }
+    val (tela, botao) = (1..8).firstNotNullOfOrNull {
+        celular.dormir(1500)
+        celular.esperarQuieta()
+        conversa()?.let { tela -> botaoEm(tela)?.let { tela to it } }
+    } ?: return null
     val antes = tela.textos.map(::normalizar).toSet()
     if (!celular.tocar(botao.no, false)) return null
     repeat(20) {

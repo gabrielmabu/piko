@@ -1,5 +1,10 @@
 # Novidades
 
+## Piko para celular 0.7.2
+
+- **O Piko sempre ouve você depois de contar uma mensagem,** mesmo quando não tem sugestão. É só dizer “responde que já vou”, ou “não”.
+- **Um “sim” já envia a resposta sugerida,** quando só há ela para decidir. Nos outros envios, continua valendo “pode enviar”.
+
 ## Piko para celular 0.7.1
 
 - **Me contar o que chega agora ouve áudio.** O Piko pergunta, abre a conversa, transcreve, volta e conta o que a pessoa falou, com a

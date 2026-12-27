@@ -164,10 +164,7 @@ object Avisa {
         val espera = esperas[marca]?.takeIf { it.p === p } ?: return
         if (!Config(contexto).vigia.falar) return
         val foi = PikoServico.vivo?.atendimento?.oferecer(p, p.fala(espera.n)) { escolha, dito -> escolheu(contexto, marca, p, escolha, dito) } == true
-        when {
-            foi -> if (!p.oferece) esperas.remove(marca)
-            SystemClock.elapsedRealtime() < ate -> principal.postDelayed({ falar(contexto, marca, p, ate) }, 3_000)
-        }
+        if (!foi && SystemClock.elapsedRealtime() < ate) principal.postDelayed({ falar(contexto, marca, p, ate) }, 3_000)
     }
 
     private fun escolheu(contexto: Context, marca: String, p: Proposta, escolha: Escolha, dito: String) {

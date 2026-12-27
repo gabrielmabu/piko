@@ -2259,6 +2259,22 @@ def avisa(pessoa):
     oferta("Você vem?", resumo="perguntou se você vai", resposta="Vou sim!")
     pessoa.falar("pode enviar")
     conferir("com a frase, a resposta vai", ate(lambda: enviadas() == ["Maria Teste|Vou sim!"], 10))
+    oferta("Tudo certo?", resumo="perguntou se está tudo certo", resposta="Tudo sim!")
+    pessoa.falar("sim")
+    conferir("um sim basta, se só há a resposta", ate(lambda: enviadas()[1:] == ["Maria Teste|Tudo sim!"], 10))
+
+    def agradecer():
+        yield usar("abrir_app", nome="Mensageiro Fictício")
+        yield "Abri a conversa."
+
+    painel = oferta("Cheguei em casa", resumo="chegou em casa")
+    conferir("sem sugestão, pergunta e ouve", painel and "Quer responder?" in painel["textos"][0])
+    roteiro.comecar(agradecer())
+    pessoa.falar("responde dizendo obrigado")
+    conferir("e faz o que ela disser", "Abri a conversa." in (pessoa.terminar() or ""))
+    conferir("com as palavras dela", "responde dizendo obrigado" in roteiro.recebido[0])
+    celular("input", "keyevent", "KEYCODE_HOME")
+    pessoa.esperar_fechar()
 
     def passos():
         yield usar("abrir_app", nome="Mensageiro Fictício")

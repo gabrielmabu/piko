@@ -338,7 +338,7 @@ class AtendenteActivity : Pagina() {
         const val ATENDER = "ATENDER"
         const val RECADO = "RECADO"
         private const val SEM_IA = "Falta quem pensa"
-        private const val CONTAR_MAIS = "Responda “sim”, “não”, “pode enviar”, “os dois” ou peça outra coisa. Só falo com a tela acesa e desbloqueada. Bloqueado, fica um aviso com os " +
+        private const val CONTAR_MAIS = "Depois de contar, eu ouço você. Diga “sim”, “não”, “os dois” ou “responde que…”. Um “sim” envia a resposta que eu li. Só falo com a tela acesa e desbloqueada. Bloqueado, fica um aviso com os " +
             "botões.\n\nÁudio só vira texto dentro da conversa, pelo botão Transcrever do próprio aplicativo. Eu pergunto antes de abrir. No WhatsApp, ligue a " +
             "transcrição em Configurações > Conversas.\n\nQuem o atendente já atende fica com ele. Grupos, bancos e códigos ficam de fora.\n\nA mensagem, os seus aplicativos, rotinas, " +
             "preferências e últimas escolhas vão para a IA. As escolhas ficam guardadas só neste celular."

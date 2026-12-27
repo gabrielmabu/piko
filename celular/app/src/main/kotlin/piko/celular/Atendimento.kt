@@ -509,15 +509,11 @@ class Atendimento(private val servico: PikoServico) : Presenca, Pessoa {
     private var oferta: Oferta? = null
 
     /**
-     * Conta a mensagem e, se há o que oferecer, abre o microfone para a resposta. Devolve false se agora não dá: bloqueado, ocupado, numa ligação
+     * Conta a mensagem, oferece o que houver e abre o microfone para a resposta. Devolve false se agora não dá: bloqueado, ocupado, numa ligação
      * ou com algo tocando.
      */
     fun oferecer(p: Proposta, fala: String, fim: (Escolha, String) -> Unit): Boolean {
         if (!livre() || celular.bloqueado() || voz.ouvindo || voz.falando || voz.ocupada(escuta?.sessao ?: 0)) return false
-        if (!p.oferece) {
-            contarQue(fala)
-            return true
-        }
         val nova = Oferta(p, fala, fim)
         oferta = nova
         duvida = fala
@@ -548,7 +544,7 @@ class Atendimento(private val servico: PikoServico) : Presenca, Pessoa {
         val opcoes = listOfNotNull(
             ("Fazer" to decide(Escolha.FAZER)).takeIf { qual.p.tarefa.isNotEmpty() },
             ("Enviar resposta" to decide(Escolha.ENVIAR)).takeIf { qual.p.resposta.isNotEmpty() },
-            "Outra coisa" to {
+            (if (qual.p.oferece) "Outra coisa" else "Pedir algo") to {
                 if (oferta === qual) {
                     voz.calar()
                     principal.removeCallbacks(fecha)

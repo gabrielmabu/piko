@@ -60,14 +60,15 @@ class Proposta(val resumo: String, val resposta: String = "", val tarefa: String
     val dica get() = when {
         tarefa.isNotEmpty() && resposta.isNotEmpty() -> "Diga “pode fazer”, “pode enviar”, “os dois” ou “não”."
         tarefa.isNotEmpty() -> "Diga “sim”, “não”, ou o que quer que eu faça."
-        else -> "Diga “pode enviar”, “não”, ou o que quer que eu faça."
+        resposta.isNotEmpty() -> "Diga “sim”, “não”, ou o que quer que eu responda."
+        else -> "Diga, por exemplo, “responde que já vou”, ou “não”."
     }
 
     fun fala(n: Notificacao): String = listOfNotNull(
         "${n.de}, no ${n.app.nome}: ${resumo.trimEnd('.')}.",
         resposta.takeIf { it.isNotEmpty() }?.let { "Posso responder: “$it”?" },
         tarefa.takeIf { it.isNotEmpty() }?.let { "Posso $it?" },
-        dica.takeIf { oferece },
+        if (oferece) dica else "Quer responder?",
     ).joinToString(" ")
 }
 
@@ -209,6 +210,8 @@ fun escolher(texto: String, p: Proposta): Escolha? {
         limpo in OS_DOIS && p.tarefa.isNotEmpty() && p.resposta.isNotEmpty() -> Escolha.OS_DOIS
         limpo in SIM && p.tarefa.isNotEmpty() && p.resposta.isEmpty() || limpo in PODE_FAZER && p.tarefa.isNotEmpty() -> Escolha.FAZER
         (limpo in SIM_ENVIAR || limpo in PODE_RESPONDER) && p.resposta.isNotEmpty() -> Escolha.ENVIAR
+        // Só aqui um “sim” solto envia, por escolha da pessoa: ela acabou de ouvir a resposta inteira. No cartão de enviar ele não basta.
+        limpo in SIM && p.resposta.isNotEmpty() && p.tarefa.isEmpty() -> Escolha.ENVIAR
         ' ' in limpo && limpo !in PODE_FAZER && limpo !in SIM_ENVIAR && limpo !in PODE_RESPONDER && limpo !in SIM && limpo !in OS_DOIS &&
             limpo.replace(Regex("^(?:nao|sim) "), "").let { PEDIDO.containsMatchIn(it) || OUTRO_PEDIDO.containsMatchIn(it) } -> Escolha.OUTRA
         else -> null

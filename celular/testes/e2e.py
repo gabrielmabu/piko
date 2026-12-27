@@ -2238,6 +2238,29 @@ def avisa(pessoa):
     celular("input", "keyevent", "KEYCODE_HOME")
     pessoa.esperar_fechar()
 
+    def quem():
+        return " ".join(re.findall(r"ResumedActivity.*", celular("dumpsys", "activity", "activities")))
+
+    def pensados():
+        return [t for t in atendidos if "Preciso de cinco caixas" in t]
+
+    painel = oferta("🎤 Mensagem de voz (0:05)", resumo="precisa de cinco caixas", resposta="Certo, já vejo.")
+    conferir("de um áudio, pergunta antes de abrir", painel and "transcrever o áudio" in painel["textos"][0])
+    pessoa.falar("não")
+    time.sleep(3)
+    conferir("com o não, a conversa não abre", not pensados() and MENSAGEIRO not in quem())
+    oferta("🎤 Mensagem de voz (0:07)", resumo="precisa de cinco caixas", resposta="Certo, já vejo.")
+    pessoa.desde = len(pessoa.diario.linhas)
+    pessoa.falar("sim")
+    conferir("com o sim, transcreve, e a IA lê o que foi falado", ate(pensados, 45))
+    painel = pessoa.painel("Enviar resposta", 30)
+    fotografar("avisa-audio")
+    conferir("e conta o que a pessoa falou", painel and "precisa de cinco caixas" in painel["textos"][0])
+    pessoa.falar("pode enviar")
+    conferir("e a resposta ao áudio vai", ate(lambda: enviadas()[-1] == "Maria Teste|Certo, já vejo.", 10))
+    celular("input", "keyevent", "KEYCODE_HOME")
+    pessoa.esperar_fechar()
+
     celular("input", "keyevent", "KEYCODE_SLEEP")
     time.sleep(3)
     falas = len(pessoa.diario.linhas)

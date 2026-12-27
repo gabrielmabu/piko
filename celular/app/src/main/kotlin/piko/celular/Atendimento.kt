@@ -247,11 +247,12 @@ class Atendimento(private val servico: PikoServico) : Presenca, Pessoa {
         }
     }
 
-    /** Abre a conversa e lê a transcrição do áudio. Devolve null se agora não dá, ou se não achei o botão. */
+    /** Abre a conversa e lê a transcrição do áudio. Devolve null se agora não dá ou não achei o botão, e vazio se ela cancelou. */
     fun ouvirAudio(n: Notificacao, abrir: () -> Boolean): String? {
-        if (!livre()) return null
+        if (!livre() || celular.bloqueado()) return null
+        fecharAvisos()
         return conversa.naVez {
-            if (!avisar(Cartao("Vou ouvir o áudio de ${n.de}", listOf("No" to n.app.nome), sim = "Ouvir"))) return@naVez null
+            if (!avisar(Cartao("Vou ouvir o áudio de ${n.de}", listOf("No" to n.app.nome), sim = "Ouvir"))) return@naVez ""
             transcrever(celular, n, abrir).also { celular.tecla(Tecla.VOLTAR) }
         }
     }
@@ -602,9 +603,14 @@ class Atendimento(private val servico: PikoServico) : Presenca, Pessoa {
     /** O pedido que saiu de uma mensagem. O que a outra pessoa escreveu vai junto, separado do que ela pediu. */
     fun fazerSobre(pedido: String, sobre: JsonObject): Boolean {
         if (!livre() || celular.bloqueado()) return false
-        if (Build.VERSION.SDK_INT >= 31) servico.performGlobalAction(AccessibilityService.GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE)
+        fecharAvisos()
         conversa.ouvir(pedido, sobre)
         return true
+    }
+
+    /** O toque num botão do aviso deixa a lista de notificações aberta por cima de tudo. */
+    private fun fecharAvisos() {
+        if (Build.VERSION.SDK_INT >= 31) servico.performGlobalAction(AccessibilityService.GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE)
     }
 
     // --- ela me ensina ---

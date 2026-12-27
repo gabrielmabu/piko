@@ -46,6 +46,10 @@ class ConectorActivity : PaginaDoClaude() {
         comoEsta()
         if (!config.claudeVeio || deNovo) passos()
         else dobra("Ver os passos de novo") { addView(pilula("Mostrar", forte = false).apply { setOnClickListener { deNovo = true; refazer() } }) }
+        if (config.claudeVeio) grupo("") {
+            val pronta = config.tarefa.pronta
+            linha("Me chamar sozinho", if (pronta) "ligado" else "falta ligar", if (pronta) Tom.LIGADO else Tom.FALTA, "O código e o endereço da tarefa.") { abrir(TarefaActivity::class.java) }
+        }
         dobra("A chave deste celular") {
             addView(texto("Quem tem a chave usa o seu celular. Não mande para ninguém. Se escapar, troque.", 16f, cor = Painel.CLARO))
             addView(pilula("Trocar a chave", forte = false).apply { setOnClickListener { trocar() } }, embaixo(12))

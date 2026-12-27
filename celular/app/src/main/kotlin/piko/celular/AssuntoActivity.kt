@@ -272,7 +272,7 @@ class AssuntoActivity : Pagina() {
         if (plano || config.temIa) etapa("Usando ${nomeDaIa(config)}", IAS.getValue(config.ia).resumo.replaceFirstChar { it.uppercase() } + ".", false, "Trocar" to ::escolherIa, pronta = config.temIa)
         else etapa("Ninguém ainda", "Escolha quem vai pensar por mim.", true, "Escolher" to ::escolherIa)
         if (plano) grupo("O Claude da sua conta") {
-            linha("Pedir na conversa com ele", if (config.claudeVeio) "ligado" else "falta ligar", if (config.claudeVeio) Tom.LIGADO else Tom.FALTA) { abrir(ConectorActivity::class.java) }
+            linha("Conector do Claude", if (config.claudeVeio) "ligado" else "falta ligar", if (config.claudeVeio) Tom.LIGADO else Tom.FALTA) { abrir(ConectorActivity::class.java) }
             if (config.claudeVeio) {
                 val pronta = config.tarefa.pronta
                 linha("Me chamar sozinho", if (pronta) "ligado" else "falta ligar", if (pronta) Tom.LIGADO else Tom.FALTA, "Para falar comigo e receber sugestões.") { abrir(TarefaActivity::class.java) }

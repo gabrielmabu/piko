@@ -24,6 +24,8 @@ data class Vigia(
     /** Qualquer pessoa que escrever. Senão, só quem está em `contatos` ou tem `palavra` no nome da agenda. */
     val todos: Boolean = false, val contatos: List<String> = emptyList(), val palavra: String = "",
     val falar: Boolean = true,
+    /** Abrir a conversa e transcrever o áudio sem perguntar antes. Quem mandou vê que foi lido, e por isso começa desligado. */
+    val ouvir: Boolean = false,
 ) {
     fun serve(n: Notificacao) = ligado && n.app.pacote in apps && Regras.conversa(n.app.pacote) && !n.grupo && !n.minha && n.de.isNotBlank() &&
         n.textos.any { it.isNotBlank() } && podeLer(n) && cartaoDaResposta(n, "oi") != null && (todos || Escopo(contatos = contatos, palavra = palavra).conhece(n))
@@ -36,6 +38,7 @@ fun escreverVigia(v: Vigia): String = buildJsonObject {
     putJsonArray("contatos") { v.contatos.forEach { add(it) } }
     put("palavra", v.palavra)
     put("falar", v.falar)
+    put("ouvir", v.ouvir)
 }.toString()
 
 /** Um guardado estragado volta desligado. */
@@ -43,7 +46,7 @@ fun lerVigia(texto: String): Vigia {
     val lido = lerObjeto(texto) ?: return Vigia()
     fun sim(campo: String, senao: Boolean = false) = (lido[campo] as? JsonPrimitive)?.booleanOrNull ?: senao
     fun lista(campo: String) = (lido[campo] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
-    return Vigia(sim("ligado"), lista("apps").toSet(), sim("todos"), lista("contatos"), (lido["palavra"] as? JsonPrimitive)?.contentOrNull.orEmpty(), sim("falar", true))
+    return Vigia(sim("ligado"), lista("apps").toSet(), sim("todos"), lista("contatos"), (lido["palavra"] as? JsonPrimitive)?.contentOrNull.orEmpty(), sim("falar", true), sim("ouvir"))
 }
 
 /**
@@ -141,6 +144,15 @@ fun IaDoAtendente.proposta(n: Notificacao, com: Contexto, agora: LocalDateTime) 
 
 /** Sem IA, ou quando ela falha: conto a mensagem como veio, e não ofereço nada. */
 fun soContar(n: Notificacao) = Proposta(if (eAudio(n)) "mandou um áudio" else cortar(numaLinha(n.textos.lastOrNull { it.isNotBlank() }), MAX_RESUMO))
+
+/** O que ofereço quando chega um áudio: ele só vira texto dentro da conversa, e abri-la mexe na tela dela. */
+const val OUVIR_AUDIO = "abrir a conversa e transcrever o áudio"
+
+fun ofereceOuvir() = Proposta("mandou um áudio", tarefa = OUVIR_AUDIO)
+
+/** A mesma mensagem, com o que foi falado no lugar do áudio. Null se é código ou senha: isso eu não leio alto nem mando para a IA. */
+fun comOQueFalou(audio: Notificacao, dito: String): Notificacao? =
+    Notificacao(audio.app, audio.de, audio.textos.dropLast(1) + cortar(dito, 1000), audio.responde, audio.origem, audio.grupo, audio.minha, audio.quando).takeIf(::podeLer)
 
 /** Lê o que a IA devolveu. O que não pode ser oferecido sai, e o recado chega mesmo assim. */
 fun lerProposta(texto: String, n: Notificacao): Proposta {

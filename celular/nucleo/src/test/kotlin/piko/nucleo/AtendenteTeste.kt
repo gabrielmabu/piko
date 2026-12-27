@@ -194,6 +194,8 @@ class AtendenteTeste {
         assertFalse(terminouMesmo("Concluído: pedi 5 caixas.", agiu = false), "nada foi feito na tela")
         for (dito in listOf("Não concluí: faltou aprovar.", "Pedi as caixas.", "", "O Claude não pediu mais nada.")) assertFalse(terminouMesmo(dito, agiu = true), dito)
         assertEquals("Suas 5 caixas foram liberadas.", confirmacao(comRotina.copy(pedido = comRotina.pedido.copy(confirmacao = "Suas {quantidade} caixas foram liberadas.")), 5))
+        assertEquals("Suas 5 caixas foram liberadas.", confirmacao(comRotina.copy(pedido = comRotina.pedido.copy(confirmacao = "Suas {} caixas foram liberadas.")), 5))
+        assertEquals("Suas 5 caixas foram liberadas.", confirmacao(comRotina.copy(pedido = comRotina.pedido.copy(confirmacao = "Suas { Quantidade } caixas foram liberadas.")), 5))
         assertEquals("", confirmacao(comRotina, 5))
     }
 

@@ -35,9 +35,22 @@ class VigiaTeste {
 
     @Test
     fun `guarda e le de volta, e estragado volta desligado`() {
-        val v = vigia.copy(todos = true, falar = false)
+        val v = vigia.copy(todos = true, falar = false, ouvir = true)
         assertEquals(v, lerVigia(escreverVigia(v)))
+        assertFalse(lerVigia("""{"ligado":true}""").ouvir, "quem já usava continua sendo perguntado")
         for (ruim in listOf("", "{", "[]", "{}")) assertFalse(lerVigia(ruim).ligado)
+    }
+
+    @Test
+    fun `o audio e oferecido antes de abrir a conversa, e codigo falado nao segue`() {
+        val audio = chegou("🎤 Mensagem de voz (0:05)")
+        assertTrue(OUVIR_AUDIO in ofereceOuvir().fala(audio))
+        assertEquals(Escolha.FAZER, escolher("sim", ofereceOuvir()))
+        assertEquals(Escolha.NADA, escolher("não", ofereceOuvir()))
+        val falado = comOQueFalou(audio, "Preciso de cinco caixas")!!
+        assertEquals(listOf("Preciso de cinco caixas"), falado.textos)
+        assertEquals(listOf<Any>("Bia", "chave", true), listOf(falado.de, falado.origem, falado.responde))
+        assertNull(comOQueFalou(audio, "O código é 482913"))
     }
 
     @Test

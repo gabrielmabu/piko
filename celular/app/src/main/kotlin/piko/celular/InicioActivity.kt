@@ -48,6 +48,7 @@ class InicioActivity : Pagina() {
         }
         grupo("Ajustes") {
             linha("Quem pensa", if (config.ia == Config.PLANO) "Claude" else if (config.temIa) AssuntoActivity.nomeDaIa(config) else "falta escolher", if (config.temIa) Tom.NEUTRO else Tom.FALTA, faz = assunto(Assunto.PENSA))
+            if (config.ia == Config.PLANO) linha("Conector do Claude", if (config.claudeVeio) "ligado" else "falta ligar", if (config.claudeVeio) Tom.LIGADO else Tom.FALTA) { abrir(ConectorActivity::class.java) }
             linha("Voz e boneco", listOfNotNull("voz".takeIf { config.fala }, "boneco".takeIf { config.boneco }, "nome".takeIf { config.peloNome }).joinToString(", ").ifEmpty { "desligados" }, faz = assunto(Assunto.FALAR))
             linha("Com o seu banco", if (Volta.sozinha(this@InicioActivity)) "volto sozinho" else "você me religa", faz = assunto(Assunto.BANCO))
             linha("Permissões", "", faz = assunto(Assunto.PERMISSOES))

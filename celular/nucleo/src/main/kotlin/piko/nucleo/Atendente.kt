@@ -51,7 +51,7 @@ data class Escopo(
  */
 data class PedidoDoCliente(
     val assunto: String = "", val rotina: String = "", val maximo: Int = 0,
-    /** O que dizer ao cliente quando a rotina termina. `{quantidade}` vira o número. Vazio não diz nada. */
+    /** O que dizer ao cliente quando a rotina termina. `{quantidade}`, ou só `{}`, vira o número. Vazio não diz nada. */
     val confirmacao: String = "",
 ) {
     val pronto get() = assunto.isNotBlank() && rotina.isNotBlank() && maximo > 0
@@ -222,7 +222,7 @@ private const val CONCLUI = "Concluído"
 fun terminouMesmo(dito: String, agiu: Boolean) = agiu && normalizar(dito).let { "concluido" in it && "nao conclui" !in it }
 
 /** O que dizer ao cliente, ou vazio. As palavras são as que a pessoa aprovou. */
-fun confirmacao(e: Escopo, quantidade: Int) = e.pedido.confirmacao.replace("{quantidade}", "$quantidade").trim()
+fun confirmacao(e: Escopo, quantidade: Int) = e.pedido.confirmacao.replace(Regex("""\{\s*(quantidade)?\s*\}""", RegexOption.IGNORE_CASE), "$quantidade").trim()
 
 /** O cartão que a pessoa lê quando a IA propõe como o atendente trabalha. Vai tudo, e em destaque o que ele faz sozinho. */
 fun cartaoDoEscopo(e: Escopo, apps: List<String>): Cartao {

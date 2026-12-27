@@ -1,5 +1,13 @@
 # Novidades
 
+## Piko para celular 0.7.1
+
+- **Me contar o que chega agora ouve áudio.** O Piko pergunta, abre a conversa, transcreve, volta e conta o que a pessoa falou, com a
+  sugestão. Para ele não perguntar, ligue **Transcrever áudio sem perguntar**. A transcrição precisa estar ligada no WhatsApp.
+- **Escolher a rotina do atendente:** o nome dela aparece no botão, e um toque abre a lista. Antes, ficava apagado num fundo claro.
+- **Conector do Claude** voltou para a primeira tela, em **Ajustes**. Dentro dele também fica **Me chamar sozinho**.
+- **Na frase para o cliente, só {} já vira a quantidade.** E, se faltar algo no pedido, ele diz o que é.
+
 ## Piko para celular 0.7.0
 
 - **Telas curtas.** A primeira tela mostra uma linha por assunto, com o estado ao lado: “ligado”, “desligado” ou o que falta.

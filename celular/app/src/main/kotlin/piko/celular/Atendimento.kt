@@ -17,18 +17,21 @@ import piko.nucleo.App
 import piko.nucleo.CLAUDE_DO_CELULAR
 import piko.nucleo.Cartao
 import piko.nucleo.Conversa
+import piko.nucleo.Escolha
 import piko.nucleo.Fio
 import piko.nucleo.Linha
 import piko.nucleo.NaoDeu
 import piko.nucleo.Notificacao
 import piko.nucleo.Pessoa
 import piko.nucleo.Presenca
+import piko.nucleo.Proposta
 import piko.nucleo.Regras
 import piko.nucleo.Relator
 import piko.nucleo.Resposta
 import piko.nucleo.TELA_INICIAL
 import piko.nucleo.Tecla
 import piko.nucleo.corrige
+import piko.nucleo.escolher
 import piko.nucleo.falado
 import piko.nucleo.pedidoDaRotina
 import piko.nucleo.respostaFalada
@@ -254,7 +257,7 @@ class Atendimento(private val servico: PikoServico) : Presenca, Pessoa {
     }
 
     /** A tela está à vista, e nem ela nem eu estamos no meio de algo comigo. */
-    fun livre() = ligado && acordado && !saindo && !naMao && espera == null && aula == null && !conversa.trabalhando && !conversa.conector.aberto
+    fun livre() = ligado && acordado && !saindo && !naMao && espera == null && oferta == null && aula == null && !conversa.trabalhando && !conversa.conector.aberto
 
     private fun novoFio(): Fio {
         lateinit var novo: Fio
@@ -410,6 +413,7 @@ class Atendimento(private val servico: PikoServico) : Presenca, Pessoa {
         depois = null
         if (conversa.trabalhando) mostrarTeclado(false)
         when {
+            oferta != null -> ouviuNaOferta(texto)
             texto.isNotBlank() -> {
                 conversa.ouvir(texto)
                 if (perguntou != null) responder(perguntou, Resposta.NAO) else if (conversa.trabalhando) passo("Entendi")
@@ -454,6 +458,7 @@ class Atendimento(private val servico: PikoServico) : Presenca, Pessoa {
 
     private fun parar() {
         duvida = ""
+        oferta = null
         conversa.parar()
         espera?.resposta?.offer(Resposta.NAO)
         voz.pararDeOuvir()
@@ -462,6 +467,8 @@ class Atendimento(private val servico: PikoServico) : Presenca, Pessoa {
 
     private fun descansar() {
         principal.removeCallbacks(fecha)
+        if (oferta != null) duvida = ""
+        oferta = null
         painel.mascote.estado = Mascote.Estado.REPOUSO
         if (aula != null && acordado) mostrarAula(if (aula?.second?.isNotEmpty() == true) "" else if (conversa.conector.falaLa) "Fale com o Claude, e eu anoto aqui." else "Toque em mim para dizer o próximo passo.") else painel.fechar()
     }
@@ -477,7 +484,7 @@ class Atendimento(private val servico: PikoServico) : Presenca, Pessoa {
     /** Chegou a hora disto. Devolve false se agora não dá: bloqueado, ou com um banco abrindo. Ocupado, tento de novo daqui a pouco. */
     fun fazerAgendado(qual: Agendado): Boolean {
         if (!ligado || !acordado || saindo || celular.bloqueado()) return false
-        if (naMao || espera != null || aula != null || conversa.trabalhando || conversa.conector.aberto) {
+        if (naMao || espera != null || oferta != null || aula != null || conversa.trabalhando || conversa.conector.aberto) {
             principal.removeCallbacks(agenda)
             principal.postDelayed(agenda, 20_000)
             return true
@@ -489,6 +496,114 @@ class Atendimento(private val servico: PikoServico) : Presenca, Pessoa {
         } else if (!conversa.mandarAgendada(qual) { fala -> Agenda.avisar(servico, qual, "Agendado", fala) }) {
             Agenda.avisar(servico, qual, "Agendado", "Não mandei: eu estava no meio de outra coisa. ${qual.resumo()}")
         }
+        return true
+    }
+
+    // --- a mensagem que chegou, e o que ofereço ---
+
+    private class Oferta(val p: Proposta, val fala: String, val fim: (Escolha, String) -> Unit) {
+        var explicou = false
+    }
+
+    private var oferta: Oferta? = null
+
+    /**
+     * Conta a mensagem e, se há o que oferecer, abre o microfone para a resposta. Devolve false se agora não dá: bloqueado, ocupado, numa ligação
+     * ou com algo tocando.
+     */
+    fun oferecer(p: Proposta, fala: String, fim: (Escolha, String) -> Unit): Boolean {
+        if (!livre() || celular.bloqueado() || voz.ouvindo || voz.falando || voz.ocupada(escuta?.sessao ?: 0)) return false
+        if (!p.oferece) {
+            contarQue(fala)
+            return true
+        }
+        val nova = Oferta(p, fala, fim)
+        oferta = nova
+        duvida = fala
+        if (BuildConfig.DEBUG) Espiao.disse(fala)
+        principal.removeCallbacks(fecha)
+        mostrarOferta(nova)
+        if (falo) voz.falar(fala)
+        voz.quandoCalar { if (oferta === nova && !naMao) ouvirNaOferta() }
+        return true
+    }
+
+    private fun ouvirNaOferta() {
+        if (falo && voz.podeOuvir()) ouvir() else principal.postDelayed(fecha, 30_000)
+    }
+
+    /** A conversa mudou, ou ela decidiu pelo aviso. */
+    fun esquecerOferta(p: Proposta) {
+        if (oferta?.p !== p) return
+        naMao = false
+        voz.pararDeOuvir()
+        voz.calar()
+        descansar()
+    }
+
+    private fun mostrarOferta(qual: Oferta) {
+        painel.mascote.estado = Mascote.Estado.FALANDO
+        fun decide(escolha: Escolha) = { decidiu(qual, escolha, "") }
+        val opcoes = listOfNotNull(
+            ("Fazer" to decide(Escolha.FAZER)).takeIf { qual.p.tarefa.isNotEmpty() },
+            ("Enviar resposta" to decide(Escolha.ENVIAR)).takeIf { qual.p.resposta.isNotEmpty() },
+            "Outra coisa" to {
+                if (oferta === qual) {
+                    voz.calar()
+                    principal.removeCallbacks(fecha)
+                    naMao = true
+                    mostrarTeclado(true)
+                    painel.escrever(enviar = { decidiu(qual, Escolha.OUTRA, it) }, desistir = { recebeu("") })
+                }
+            },
+            "Agora não" to decide(Escolha.NADA),
+        )
+        painel.oferecer(qual.fala, opcoes)
+    }
+
+    private fun ouviuNaOferta(texto: String) {
+        val qual = oferta ?: return
+        val escolha = escolher(texto, qual.p)
+        when {
+            escolha != null -> decidiu(qual, escolha, texto)
+            texto.isNotBlank() && !qual.explicou && falo && voz.podeOuvir() -> {
+                qual.explicou = true
+                mostrarOferta(qual)
+                voz.falar(qual.p.dica)
+                voz.quandoCalar { if (oferta === qual && !naMao) ouvirNaOferta() }
+            }
+            else -> {
+                mostrarOferta(qual)
+                principal.postDelayed(fecha, 20_000) // o aviso continua lá, com os mesmos botões
+            }
+        }
+    }
+
+    private fun decidiu(qual: Oferta, escolha: Escolha, dito: String) {
+        if (oferta !== qual || escolha == Escolha.OUTRA && dito.isBlank()) return
+        esquecerOferta(qual.p)
+        qual.fim(escolha, dito.trim())
+    }
+
+    /** Diz algo fora de um pedido, se nada mais está acontecendo. */
+    fun contarQue(frase: String) {
+        if (!livre()) return
+        if (BuildConfig.DEBUG) Espiao.disse(frase)
+        principal.removeCallbacks(fecha)
+        dito = frase
+        falta = frase
+        contar()
+        voz.quandoCalar {
+            painel.mascote.estado = Mascote.Estado.REPOUSO
+            if (livre()) principal.postDelayed(fecha, 4000L + frase.length * 50)
+        }
+    }
+
+    /** O pedido que saiu de uma mensagem. O que a outra pessoa escreveu vai junto, separado do que ela pediu. */
+    fun fazerSobre(pedido: String, sobre: JsonObject): Boolean {
+        if (!livre() || celular.bloqueado()) return false
+        if (Build.VERSION.SDK_INT >= 31) servico.performGlobalAction(AccessibilityService.GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE)
+        conversa.ouvir(pedido, sobre)
         return true
     }
 
@@ -526,6 +641,8 @@ class Atendimento(private val servico: PikoServico) : Presenca, Pessoa {
             voz.calar()
             dito = ""
             falta = ""
+            if (oferta != null) duvida = "" // o Claude chegou com um pedido dela, e a oferta fica no aviso
+            oferta = null
             mostrarTeclado(servico.frente() == CLAUDE_DO_CELULAR) // aberto, ele taparia os botões que o Piko vai tocar
         }
     }

@@ -627,6 +627,18 @@ class ConectorTeste {
     }
 
     @Test
+    fun `a mensagem de que ela fala vai separada do pedido, e so nesse pedido`() {
+        val c = conector()
+        c.esperar("marca na agenda", sobreAMensagem(Notificacao(App("WhatsApp", "com.whatsapp"), "Bia", listOf("festa dia 9"), true, "x")))
+        val lido = c.pedir("ver_tela")
+        assertEquals("marca na agenda", lido.campo("pedido_dela"))
+        assertTrue("festa dia 9" in lido.texto && "mensagem_que_chegou" in lido.texto)
+        c.terminar("Marquei")
+        c.esperar("abre a loja")
+        assertFalse("festa dia 9" in c.pedir("ver_tela").texto)
+    }
+
+    @Test
     fun `bloqueado, um pedido comum e recusado`() {
         val c = Conector(Any(), Ferramentas(celular, pessoa, memoria), memoria, pessoa, presenca, Relator(), ocupar = { true }, liberar = { }, bloqueado = { true })
         assertTrue("bloqueado" in c.pedir("abrir_app", """{"nome":"Loja"}""").erroDito)

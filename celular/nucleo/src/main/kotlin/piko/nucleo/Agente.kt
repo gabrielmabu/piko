@@ -1,6 +1,7 @@
 package piko.nucleo
 
 import kotlinx.serialization.json.add
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
@@ -159,7 +160,8 @@ class Agente(
         return if (texto.isEmpty()) "" else "<agora>$texto</agora>"
     }
 
-    fun conversar(pedido: String): String {
+    /** `sobre` é o que veio de outra pessoa e explica o pedido. Não conta como fala de quem pediu. */
+    fun conversar(pedido: String, sobre: JsonObject? = null): String {
         cancelado = false
         synchronized(recados) { recados.clear() } // sobra de um pedido anterior não vale para este
         val parado = relogio() - ultima
@@ -170,7 +172,7 @@ class Agente(
         // O histórico só cresce. Quando fica velho ou grande, começa outro, que sabe por alto o que foi dito.
         val limite = if (anterior == null) cerebro.limite else MAX_CONTEXTO // a resposta de uma pergunta precisa do que veio antes
         if (parado > 15 * MINUTO || cerebro.contexto > limite || imagens > MAX_IMAGENS / 2) recomecar()
-        cerebro.comecar(pedido) { nova -> abertura(pedido, nova) }
+        cerebro.comecar(pedido) { nova -> abertura(pedido, nova, sobre) }
         var resposta = "(não terminei: deu erro no meio)"
         try {
             resposta = trabalhar()
@@ -191,7 +193,7 @@ class Agente(
         imagens = 0
     }
 
-    private fun abertura(pedido: String, nova: Boolean): String {
+    private fun abertura(pedido: String, nova: Boolean, sobre: JsonObject?): String {
         val partes = mutableListOf("[${agora().format(DATA)}] $pedido")
         if (nova) {
             if (memoria.notas.isNotEmpty()) partes += "<preferencias>\n${memoria.notas.joinToString("\n") { "- $it" }}\n</preferencias>"
@@ -206,6 +208,7 @@ class Agente(
             put("tela", ferramentas.situacao(inteira = nova))
         }
         ferramentas.ensino?.let { partes += "<ensinando>${it.recado()}</ensinando>" }
+        if (sobre != null) partes += "<mensagem_que_chegou>$sobre</mensagem_que_chegou>"
         partes += "<situacao>$situacao</situacao>"
         return partes.joinToString("\n\n")
     }

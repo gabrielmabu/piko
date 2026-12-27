@@ -186,6 +186,16 @@ Ele ainda pergunta quando há dinheiro na tela, quando o mesmo formulário vai d
 minutos e quando não dá para saber em que página está. Apagar, publicar, aceitar termos e dar permissão nunca vão sozinhos.
 Para desfazer, na tela do Piko, **Voltar a perguntar isto**.
 
+### Me contar o que chega
+
+Na tela do Piko, **Atendente > Me contar o que chega**. Escolha as pessoas, uma palavra do nome delas na agenda, ou todas. Quando uma
+escreve, ele conta o que ela disse e oferece um próximo passo. Com a tela acesa e desbloqueada, fala e ouve a resposta: “sim”, “não”, “pode
+enviar”, “os dois”, ou o que você quer que ele faça. Bloqueado, numa ligação ou com música tocando, fica só um aviso com os botões.
+
+A mensagem, os nomes dos seus aplicativos, as rotinas, as preferências e as suas últimas 40 escolhas vão para a IA, que só propõe: não
+recebe ferramenta nenhuma. Depois do seu sim, a tarefa segue as regras de sempre. Quem o atendente já atende não é contado, e com o recado de
+ausência ligado ele fica quieto. Passando de 40 mensagens em uma hora, ele só lê, sem sugerir.
+
 ### Atendente
 
 O jeito fácil é contar ao Claude: “prepara o atendente do Piko”, quem atender, o que responder e o que deixar com você. Ele organiza

@@ -2173,6 +2173,90 @@ def atendente_pedido(pessoa):
     celular("cmd", "notification", "disallow_listener", f"{PIKO}/piko.celular.OuvinteServico")
 
 
+def avisa(pessoa):
+    """Chega mensagem: o Piko conta o que disseram, oferece o próximo passo e só faz com o sim."""
+    celular("cmd", "notification", "allow_listener", f"{PIKO}/piko.celular.OuvinteServico")
+    celular("pm", "grant", PIKO, "android.permission.POST_NOTIFICATIONS")
+    time.sleep(3)
+    recado("--ez", "limpar", "true")
+    inicio = len(pessoa.diario.linhas)
+    atendidos.clear()
+    parecer.clear()
+    recado("--es", "vigia", em_base64({"ligado": True, "apps": [MENSAGEIRO], "contatos": ["Maria Teste"]}))
+
+    def enviadas():
+        return [t for de, t in pessoa.diario.linhas[inicio:] if de == "MensagemTeste" and "|" in t]
+
+    chega("João Teste", "Oi")
+    time.sleep(7)
+    conferir("a de quem ela não escolheu nem vai para a IA", not atendidos)
+
+    def oferta(texto, botao="Agora não", **dados):
+        parecer.clear()
+        parecer.update({"tarefa": "", "resposta": ""} | dados)
+        pessoa.desde = len(pessoa.diario.linhas)
+        chega("Maria Teste", texto)
+        return pessoa.painel(botao)
+
+    tarefa = "abrir o Mensageiro Fictício"
+    painel = oferta("Tem festa sábado, vê o convite", resumo="tem festa no sábado", tarefa=tarefa, resposta="Vou ver!")
+    fotografar("avisa-oferta")
+    conferir(
+        "conta e oferece", painel and "tem festa no sábado" in painel["textos"][0] and tarefa in painel["textos"][0]
+    )
+    conferir("a IA sabe o que há no celular", "Mensageiro Fictício" in atendidos[-1] and "compromisso" in atendidos[-1])
+    pessoa.falar("sim")
+    conferir("um sim que serve para os dois não decide", pessoa.painel("Agora não"))
+    pessoa.falar("o jogo já começou")
+    time.sleep(3)
+    conferir("e conversa da sala não vira pedido", not enviadas() and pessoa.painel("Agora não"))
+    pessoa.falar("não")
+    time.sleep(2)
+    conferir("com o não, nada acontece", not enviadas())
+
+    oferta("Você vem?", resumo="perguntou se você vai", resposta="Vou sim!")
+    pessoa.falar("pode enviar")
+    conferir("com a frase, a resposta vai", ate(lambda: enviadas() == ["Maria Teste|Vou sim!"], 10))
+
+    def passos():
+        yield usar("abrir_app", nome="Mensageiro Fictício")
+        yield "Abri o convite."
+
+    painel = oferta(
+        "Vê o convite agora", resumo="pediu para ver o convite", tarefa="ver o convite no Mensageiro Fictício"
+    )
+    conferir("a escolha de antes foi junto", "ela mandou a resposta" in atendidos[-1])
+    roteiro.comecar(passos())
+    toque(painel["botoes"]["Fazer"])
+    conferir("com o toque, faz a tarefa", "Abri o convite." in (pessoa.terminar() or ""))
+    lido = roteiro.recebido[0]
+    separada = lido.partition("<mensagem_que_chegou>")
+    conferir(
+        "a mensagem vai separada do pedido",
+        "Vê o convite agora" in separada[2] and "Vê o convite agora" not in separada[0],
+    )
+    celular("input", "keyevent", "KEYCODE_HOME")
+    pessoa.esperar_fechar()
+
+    celular("input", "keyevent", "KEYCODE_SLEEP")
+    time.sleep(3)
+    falas = len(pessoa.diario.linhas)
+    parecer.update(resumo="mudou para as 9", tarefa="", resposta="Combinado")
+    chega("Maria Teste", "Mudou para as 9")
+    conferir(
+        "bloqueado, fica o aviso", ate(lambda: "mudou para as 9" in celular("dumpsys", "notification", "--noredact"))
+    )
+    ditas = [t for de, t in pessoa.diario.linhas[falas:] if de == "PikoTeste" and t["tipo"] == "fala"]
+    conferir("e não fala", not ditas)
+    recado("--es", "vigia", em_base64({}), "--ez", "limpar", "true")
+    celular("input", "keyevent", "KEYCODE_WAKEUP")
+    celular("wm", "dismiss-keyguard")
+    time.sleep(3)
+    parecer.clear()
+    pessoa.desde = len(pessoa.diario.linhas)
+    celular("cmd", "notification", "disallow_listener", f"{PIKO}/piko.celular.OuvinteServico")
+
+
 def lugar(combinar, avisou):
     """Um lugar de mentira, pelo provedor de teste do Android. Longe e de volta."""
 
@@ -2281,7 +2365,17 @@ PARTES = {
         foto,
         arquivo,
     ],
-    "novidades": [preparar_celular, ensinar, agendar, lista_longa, notificacoes, atendente, atendente_pedido, atualiza],
+    "novidades": [
+        preparar_celular,
+        ensinar,
+        agendar,
+        lista_longa,
+        notificacoes,
+        atendente,
+        atendente_pedido,
+        avisa,
+        atualiza,
+    ],
     # os últimos no fim: eles desligam o Piko, e um troca o aplicativo de teste pelo que a pessoa instala
     "resto": [
         fechar,

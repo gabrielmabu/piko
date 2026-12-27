@@ -27,12 +27,15 @@ import piko.nucleo.escreverEscopo
 import piko.nucleo.escreverRecado
 import piko.nucleo.escreverGatilhos
 import piko.nucleo.escreverRotinas
+import piko.nucleo.escreverVigia
 import piko.nucleo.lerAgendados
 import piko.nucleo.lerDolar
 import piko.nucleo.lerEscopo
 import piko.nucleo.lerRecado
 import piko.nucleo.lerGatilhos
 import piko.nucleo.lerRotinas
+import piko.nucleo.lerVigia
+import piko.nucleo.Vigia
 import java.security.SecureRandom
 import java.time.LocalDate
 import kotlin.concurrent.thread
@@ -127,6 +130,16 @@ class Config(contexto: Context) : Memoria, Gasto {
     override var recado: Recado
         get() = lerRecado(guardado.getString("recado", "{}")!!)
         set(valor) = guardado.edit().putString("recado", escreverRecado(valor)).apply()
+
+    /** De quem ela quer saber na hora. */
+    var vigia: Vigia
+        get() = lerVigia(guardado.getString("vigia", "{}")!!)
+        set(valor) = guardado.edit().putString("vigia", escreverVigia(valor)).apply()
+
+    /** O que ela escolheu nas ofertas de antes. */
+    var costumes: List<String>
+        get() = JSONArray(guardado.getString("costumes", "[]")).let { lista -> List(lista.length()) { lista.getString(it) } }
+        set(valor) = guardado.edit().putString("costumes", JSONArray(valor).toString()).apply()
 
     /** O atendente pensa com o Claude da conta dela, pela tarefa, ou com uma chave. Sem escolha, com o que houver. */
     var atendePeloPlano: Boolean

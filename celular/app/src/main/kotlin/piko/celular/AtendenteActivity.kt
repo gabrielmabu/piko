@@ -18,6 +18,7 @@ import piko.nucleo.Notificacao
 import piko.nucleo.PedidoDoCliente
 import piko.nucleo.Recado
 import piko.nucleo.Regras
+import piko.nucleo.Vigia
 import piko.nucleo.erroDoRecado
 import piko.nucleo.naoSeAgenda
 import piko.nucleo.quandoFalado
@@ -48,6 +49,7 @@ class AtendenteActivity : Pagina() {
             false,
         )
         falta()
+        vigia()
         recado()
         val pode = e.texto.isNotBlank() && e.apps.isNotEmpty()
         val estado = when {
@@ -90,6 +92,52 @@ class AtendenteActivity : Pagina() {
                 "produtos dele. Se isso for um problema, use uma chave paga. O que respondi fica no Registro, só neste celular.",
             false,
         )
+    }
+
+    /** Contar o que chega e oferecer o próximo passo. */
+    private fun vigia() {
+        if (!OuvinteServico.permitido(this)) return
+        val conversas = Nomes(this).todos().filter { Regras.conversa(it.pacote) }.map { it.pacote }.toSet()
+        val v = config.vigia
+        fun muda(novo: Vigia) {
+            config.vigia = novo
+            refazer()
+        }
+        quadro {
+            addView(texto("Me contar o que chega", 18f, forte = true))
+            addView(
+                texto(
+                    "Chega uma mensagem, eu digo o que a pessoa falou e ofereço o próximo passo: marcar na agenda, lançar um pedido ou responder. Você diz “sim”, " +
+                        "“não” ou outra coisa. Só falo com a tela acesa e desbloqueada. Bloqueado, fica um aviso com os botões. Quem o atendente já atende fica com ele.",
+                    16f, cor = Painel.CLARO,
+                ),
+                embaixo(4),
+            )
+            addView(chave("Me contar", v.ligado) { sim -> muda(config.vigia.copy(ligado = sim, apps = conversas)) }, embaixo(6))
+            if (!v.ligado) return@quadro
+            addView(chave("Falar em voz alta", v.falar) { sim -> muda(config.vigia.copy(falar = sim)) }, embaixo(6))
+            addView(chave("De qualquer pessoa", v.todos) { sim -> muda(config.vigia.copy(todos = sim)) }, embaixo(6))
+            if (v.todos) {
+                addView(texto("Toda mensagem do WhatsApp e do Instagram vai para a IA e gasta um pouco do seu limite. Grupos não.", 16f, cor = Painel.CLARO), embaixo(4))
+            } else {
+                addView(texto("Quem tem esta palavra no nome da agenda", 16f, cor = Painel.CLARO), embaixo(8))
+                val palavra = campo(v.palavra, "O nome da empresa, por exemplo", 1)
+                addView(palavra, embaixo(4))
+                addView(texto("E estas pessoas, um nome por linha, igual ao da notificação", 16f, cor = Painel.CLARO), embaixo(8))
+                val nomes = campo(v.contatos.joinToString("\n"), "Mãe", 3)
+                addView(nomes, embaixo(4))
+                val guardar = pilula("Guardar de quem", forte = false)
+                guardar.setOnClickListener {
+                    val lista = nomes.text.lines().map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+                    muda(config.vigia.copy(palavra = palavra.text.toString().trim(), contatos = lista))
+                }
+                addView(guardar, embaixo(10))
+            }
+            val quantos = config.costumes.size
+            if (quantos == 0) return@quadro
+            addView(texto("Aprendi com as suas últimas $quantos escolhas. Elas ficam neste celular, e vão para a IA junto da próxima mensagem.", 16f, cor = Painel.CLARO), embaixo(10))
+            addView(pilula("Esquecer o que aprendi", forte = false).apply { setOnClickListener { config.costumes = emptyList(); refazer() } }, embaixo(8))
+        }
     }
 
     /** O recado de quem está ocupado: o mesmo para todos, uma vez para cada um, e com hora para acabar. */

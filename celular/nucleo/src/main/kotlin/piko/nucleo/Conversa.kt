@@ -1,6 +1,7 @@
 package piko.nucleo
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -81,7 +82,7 @@ class Conversa(
         private set
 
     @Synchronized
-    fun ouvir(falado: String) {
+    fun ouvir(falado: String, sobre: JsonObject? = null) {
         val texto = ouvirPix(falado)
         when {
             texto.isBlank() -> Unit
@@ -93,7 +94,7 @@ class Conversa(
                 thread(name = "piko") {
                     var resposta: String? = ""
                     try {
-                        resposta = atender(texto)
+                        resposta = atender(texto, sobre)
                     } finally {
                         if (resposta != null) {
                             if (!pergunta(resposta)) ferramentas.terminou()
@@ -172,7 +173,7 @@ class Conversa(
     }
 
     /** Devolve o que foi dito, ou null se passou o pedido ao Claude: aí quem fecha é o conector. */
-    private fun atender(texto: String): String? = try {
+    private fun atender(texto: String, sobre: JsonObject?): String? = try {
         depois = null
         val ordem = if (ferramentas.ensino == null) null else ordemDaAula(texto)
         val rotina = querEnsinar(texto)
@@ -185,7 +186,7 @@ class Conversa(
             else -> {
                 ferramentas.ensino?.ouviu(texto)
                 val pronto = interpretar(texto, celular.aplicativos())
-                (if (pronto != null) fazer(texto, pronto) else pensar(texto))?.let(::fecharPasso)
+                (if (pronto != null) fazer(texto, pronto, sobre) else pensar(texto, sobre))?.let(::fecharPasso)
             }
         }
     } catch (erro: Exception) {
@@ -206,7 +207,7 @@ class Conversa(
         else -> dizer(ferramentas.pararDeEnsinar(guardando = ordem == Ordem.ACABOU))
     }
 
-    private fun fazer(pedido: String, pronto: Rapido): String? {
+    private fun fazer(pedido: String, pronto: Rapido, sobre: JsonObject?): String? {
         if (pronto.ferramenta.isEmpty()) return dizer(pronto.fala)
         PASSOS[pronto.ferramenta]?.let(presenca::passo)
         if (pronto.ferramenta == "abrir_app" && ferramentas.darLugar((pronto.dados.getValue("nome") as JsonPrimitive).content)) {
@@ -218,23 +219,23 @@ class Conversa(
         if (!saida.erro) return dizer(pronto.fala)
         val motivo = Json.parseToJsonElement(saida.texto).jsonObject["erro"]?.jsonPrimitive?.content ?: saida.texto
         // Não deu do jeito simples: com a IA talvez dê. Se foi a pessoa que não quis, acabou.
-        return if ("a pessoa não" in motivo || quemPensa() == null) dizer("Não deu: $motivo.") else pensar(pedido)
+        return if ("a pessoa não" in motivo || quemPensa() == null) dizer("Não deu: $motivo.") else pensar(pedido, sobre)
     }
 
     private fun quemPensa(): Agente? = agente ?: criarCerebro()?.let { Agente(it, ferramentas, memoria, ::falar, presenca::passo) }?.also { agente = it }
 
-    private fun pensar(pedido: String): String? {
-        val quem = quemPensa() ?: return passarAdiante(pedido)
+    private fun pensar(pedido: String, sobre: JsonObject?): String? {
+        val quem = quemPensa() ?: return passarAdiante(pedido, sobre)
         presenca.passo("Pensando")
-        return quem.conversar(pedido)
+        return quem.conversar(pedido, sobre)
     }
 
     /** O conector abre antes, para o Claude já encontrar o pedido quando chegar. */
-    private fun passarAdiante(pedido: String): String? {
+    private fun passarAdiante(pedido: String, sobre: JsonObject?): String? {
         presenca.passo("Chamando o Claude")
-        conector.esperar(pedido)
+        conector.esperar(pedido, sobre)
         val fala = try {
-            if (conector.jaVem()) "" else levar(pedido) ?: "Falta a chave da inteligência artificial. Abra o Piko e cole a sua."
+            if (conector.jaVem()) "" else levar(if (sobre == null) pedido else "$pedido\n\nSobre esta mensagem: $sobre") ?: "Falta a chave da inteligência artificial. Abra o Piko e cole a sua."
         } catch (erro: RuntimeException) {
             "Não consegui chamar o Claude: ${erro.message ?: "algo deu errado"}."
         }

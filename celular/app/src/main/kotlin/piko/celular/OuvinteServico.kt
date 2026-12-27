@@ -22,7 +22,8 @@ import java.time.LocalDateTime
 import kotlin.concurrent.thread
 
 /**
- * As notificações do celular, se a pessoa permitiu. O Piko só as lê quando ela pede. Quando uma chega, ele só vê de que aplicativo é e o
+ * As notificações do celular, se a pessoa permitiu. O Piko só as lê quando ela pede, ou quando ligou o atendente, o recado ou os avisos
+ * de mensagem. Fora isso, quando uma chega, ele só vê de que aplicativo é e o
  * título, para saber se ela deixou algo começar por ali. Nada disso é guardado.
  */
 class OuvinteServico : NotificationListenerService() {
@@ -38,10 +39,12 @@ class OuvinteServico : NotificationListenerService() {
         if (chegou.packageName == packageName || resumo(chegou)) return
         val config = Config(this)
         val recado = config.recado.vale(LocalDateTime.now())
-        if (recado || config.escopo.pronto) {
+        val vigia = config.vigia
+        if (recado || config.escopo.pronto || vigia.ligado) {
             val n = ler(chegou, Nomes(this))
-            if (recado || atende(config.escopo, n)) guardar(chegou)
+            if (recado || atende(config.escopo, n) || vigia.serve(n)) guardar(chegou)
             Atende.chegou(applicationContext, n)
+            if (vigia.ligado) Avisa.chegou(applicationContext, n)
         }
         if (config.gatilhos.isEmpty()) return
         val agora = System.currentTimeMillis()
@@ -49,7 +52,10 @@ class OuvinteServico : NotificationListenerService() {
         if (servem.count { disparar(it, config, agora, LocalDateTime.now()) } > 0) thread(name = "gatilho") { Agenda.conferir(this) }
     }
 
-    override fun onNotificationRemoved(saiu: StatusBarNotification) = Atende.saiu(applicationContext, saiu.key)
+    override fun onNotificationRemoved(saiu: StatusBarNotification) {
+        Atende.saiu(applicationContext, saiu.key)
+        Avisa.saiu(applicationContext, saiu.key)
+    }
 
     companion object {
         @Volatile

@@ -1,5 +1,16 @@
 # Novidades
 
+## Piko para celular 0.6.3
+
+- **Conta o que chegou e oferece o próximo passo.** Chega mensagem no WhatsApp ou no Instagram, e o Piko diz o que a pessoa falou e
+  pergunta: “Posso marcar na agenda e avisar um dia antes?”. Responda “sim”, “não”, “pode enviar”, “os dois” ou peça outra coisa. Liga em
+  **Atendente > Me contar o que chega**, para quem você escolher ou para todos.
+- **Sem o seu sim, nada acontece.** O que ele faz é o que perguntou, palavra por palavra. Dinheiro, senha, apagar e instalar nunca são
+  oferecidos a partir de uma mensagem.
+- **Sugere o que dá para fazer no seu celular:** leva em conta os seus aplicativos, as rotinas que você ensinou e as suas preferências.
+- **Aprende com você.** O que aceita, recusa ou pede no lugar melhora a próxima sugestão. Fica no celular, e um botão apaga tudo.
+- **Com o celular bloqueado, ele não fala:** deixa um aviso com **Fazer**, **Enviar resposta** e **Outra coisa**.
+
 ## Piko para celular 0.6.2
 
 - **Recado de ausência.** Vai dormir, dirigir ou ficar ocupado? Diga ao Claude o recado e até que hora, ou preencha em **Atendente**. Quem

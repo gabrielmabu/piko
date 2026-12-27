@@ -49,6 +49,9 @@ O [LEIA-ME](README.md) conta o que o aplicativo faz. As regras de código e de p
 - **0.5.1 (`versionCode` 6), pedido dela em 24/12:** sem a tarefa, o pedido falado vai enviado numa conversa nova do Claude (`Envio.kt`, cenário
   `conector`). O nome do botão no aplicativo de verdade é suposição: falta ver no celular dela. O modo de voz do Claude não tem entrada documentada
   para outro aplicativo. A NVIDIA saiu do celular.
+- **0.6.3 (`versionCode` 13), contar o que chega:** `Vigia.kt` no núcleo decide e `Avisa.kt` avisa, fala e executa. A IA que lê a mensagem só devolve
+  resumo, tarefa e resposta. A tarefa aprovada entra em `Conversa.ouvir` como pedido, e a mensagem vai à parte, em `sobre`, para nunca contar como
+  fala da pessoa. `costumes` guarda as escolhas. Falta ver no aparelho.
 - **0.6.0 (`versionCode` 10), o atendente:** `Atendente.kt` no núcleo decide, `Atende.kt` ouve as notificações e avisa. A IA dele não recebe
   ferramenta nenhuma, e o `Escopo` só muda na tela ou no cartão de `preparar_atendente`. O Claude do plano entra por
   `Conector.consultar`: nesse estado, só `ver_tela` e `terminar` respondem. Falta ver no aparelho o Instagram e o nome do botão de transcrever.

@@ -313,17 +313,16 @@ class IaDoAtendente(
     private val chave: String, private val claude: Boolean, private val endereco: String = if (claude) CLAUDE else GEMINI,
     private val gasto: Gasto = Gasto { _, _, _, _, _ -> }, private val rede: Rede = Rede(),
 ) {
-    fun parecer(e: Escopo, n: Notificacao): Parecer {
-        val pedido = consulta(e, n).toString()
-        return lerParecer(if (claude) noClaude(pedido) else noGemini(pedido))
-    }
+    fun parecer(e: Escopo, n: Notificacao) = lerParecer(perguntar(REGRAS_DO_ATENDENTE, consulta(e, n).toString()))
 
-    private fun noClaude(pedido: String): String {
+    internal fun perguntar(regras: String, pedido: String) = if (claude) noClaude(regras, pedido) else noGemini(regras, pedido)
+
+    private fun noClaude(regras: String, pedido: String): String {
         val modelo = "claude-sonnet-5-6"
         val corpo = buildJsonObject {
             put("model", modelo)
             put("max_tokens", 2000)
-            put("system", REGRAS_DO_ATENDENTE)
+            put("system", regras)
             putJsonArray("messages") { addJsonObject { put("role", "user"); put("content", pedido) } }
         }
         val veio = rede.insistir(endereco, mapOf("x-api-key" to chave, "anthropic-version" to "2026-10-21"), corpo, 60_000)
@@ -332,14 +331,14 @@ class IaDoAtendente(
         return (veio["content"] as? JsonArray).orEmpty().joinToString("") { ((it as? JsonObject)?.get("text") as? JsonPrimitive)?.contentOrNull.orEmpty() }
     }
 
-    private fun noGemini(pedido: String): String {
+    private fun noGemini(regras: String, pedido: String): String {
         lateinit var ultimo: RuntimeException
         for (modelo in listOf("gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash")) {
             val corpo = buildJsonObject {
                 put("model", modelo)
                 put("max_tokens", 2000)
                 putJsonArray("messages") {
-                    addJsonObject { put("role", "system"); put("content", REGRAS_DO_ATENDENTE) }
+                    addJsonObject { put("role", "system"); put("content", regras) }
                     addJsonObject { put("role", "user"); put("content", pedido) }
                 }
             }

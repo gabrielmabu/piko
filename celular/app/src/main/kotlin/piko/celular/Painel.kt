@@ -235,6 +235,14 @@ class Painel(private val servico: PikoServico, private val aoTocar: () -> Unit, 
         linha(botao("Desistir", forte = false, desisti), botao("Terminei", forte = true, terminei))
     }
 
+    /** Uma mensagem que chegou, e o que posso fazer com ela. */
+    fun oferecer(texto: String, opcoes: List<Pair<String, () -> Unit>>) = mostrar {
+        val abriu = SystemClock.uptimeMillis()
+        rolagem(texto(texto, 18f))
+        // Ela não chamou: um toque que já vinha para o que estava embaixo não pode decidir nada.
+        opcoes.forEachIndexed { n, (nome, faz) -> addView(botao(nome, forte = n == 0) { if (SystemClock.uptimeMillis() - abriu > 700) faz() }, margem(8)) }
+    }
+
     fun menu(opcoes: List<Pair<String, () -> Unit>>) = mostrar {
         opcoes.forEachIndexed { n, (nome, faz) -> addView(botao(nome, forte = false, faz), margem(if (n == 0) 0 else 8)) }
     }

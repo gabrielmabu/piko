@@ -128,7 +128,7 @@ class InicioActivity : Pagina() {
         val lista = Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
             .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, OuvinteServico.componente(this).flattenToString())
         passo(
-            "Ler e responder notificações", "Para responder sem abrir o aplicativo, e para começar algo quando uma chega. Só leio quando você pede ou deixa o atendente ligado. Banco e código ficam de fora.",
+            "Ler e responder notificações", "Para responder sem abrir o aplicativo, e para começar algo quando uma chega. Só leio quando você pede, ou deixa ligado o atendente ou os avisos de mensagem. Banco e código ficam de fora.",
             OuvinteServico.permitido(this), "Permitir",
         ) { abrir(lista) }
         passo("Lugares", "Para começar algo quando você chega ou sai. Escolha “Permitir o tempo todo”. O lugar fica no celular.", Lugares.permitido(this), "Permitir") {

@@ -1,16 +1,16 @@
 package piko.nucleo
 
-private val SIM = setOf("sim", "pode", "pode sim", "sim pode", "pode salvar", "sim pode salvar", "confirma", "confirmo")
+internal val SIM = setOf("sim", "pode", "pode sim", "sim pode", "pode salvar", "sim pode salvar", "confirma", "confirmo")
 
 // Para enviar por voz, um “sim” solto não basta: pode ser de outra conversa na sala.
-private val SIM_ENVIAR = setOf(
+internal val SIM_ENVIAR = setOf(
     "pode enviar", "sim pode enviar", "sim envia", "envia", "pode mandar", "sim pode mandar", "manda", "sim manda",
 )
-private val NAO = setOf("nao", "nao pode", "nao envia", "nao manda", "nao salva", "cancela", "cancelar", "espera", "para", "pare")
+internal val NAO = setOf("nao", "nao pode", "nao envia", "nao manda", "nao salva", "cancela", "cancelar", "espera", "para", "pare")
 private val PARAR = setOf("para", "pare", "parar", "chega", "silencio", "cancela", "cancelar", "deixa pra la", "esquece")
 private val NOME = Regex("^(?:piko|pico|piku)\\b ?| ?\\b(?:piko|pico|piku)$")
 
-private fun semNome(texto: String) = normalizar(texto).replace(NOME, "")
+internal fun semNome(texto: String) = normalizar(texto).replace(NOME, "")
 
 private fun Cartao.envia() = "enviar" in normalizar(titulo)
 
@@ -36,7 +36,7 @@ private val CHAMADO = Regex(
 )
 
 // “O Piko abriu o banco” é assunto, e “ô Piko, abre o banco” é comigo. O reconhecimento às vezes escreve os dois sem acento.
-private val PEDIDO = Regex(
+internal val PEDIDO = Regex(
     "^(?:me|abr[ae]|mand[ae]|envi[ae]|avis[ae]|lig[ae]|ligue|deslig[ae]|desligue|tir[ae]|toca|toque|coloca|coloque|poe|bot[ae]|procur[ae]|pesquis[ae]|" +
         "busca|busque|ach[ae]|mostr[ae]|le|leia|escrev[ae]|respond[ae]|marca|marque|cri[ae]|apag[ae]|apague|aument[ae]|abaix[ae]|diminu[ai]|faz|faca|pag[ae]|" +
         "pague|fech[ae]|volt[ae]|par[ae]|cancel[ae]|lembr[ae]|anot[ae]|pode|quero|preciso|vou|aprende|que horas|que dia|qual|quem|quanto|quando|onde|como)(?: |$)",

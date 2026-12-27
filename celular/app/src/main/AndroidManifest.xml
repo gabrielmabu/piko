@@ -108,6 +108,10 @@
             android:name=".AtendeReceiver"
             android:exported="false" />
 
+        <receiver
+            android:name=".AvisaReceiver"
+            android:exported="false" />
+
         <activity
             android:name=".ConectorActivity"
             android:exported="false"

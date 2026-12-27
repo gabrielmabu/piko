@@ -121,6 +121,7 @@ class Conector(
     private var perdeu = false // a última resposta não chegou nele
     private var levou = "" // o que a pessoa disse e foi nela
     private var levouGuia = false
+    private var sobre: JsonObject? = null // a mensagem de outra pessoa de que ela está falando
     private var daqui = "" // o que ela pediu ao Piko, e ele passou ao Claude
     private var aula = "" // a aula acabou, e isto é o que contar ao Claude
     private var calada = false // perguntei, e ela não respondeu
@@ -284,13 +285,14 @@ class Conector(
     }
 
     /** A pessoa pediu ao Piko, e quem vai fazer é o Claude. O pedido já fica aberto, com o que ela disse, até ele chegar. */
-    fun esperar(pedido: String) = synchronized(trava) {
+    fun esperar(pedido: String, sobre: JsonObject? = null) = synchronized(trava) {
         largarConsulta()
         abrir()
         parou = NUNCA
         desistiu = false
         falaLa = false
         daqui = pedido
+        this.sobre = sobre
         ferramentas.novoPedido(pedido)
         fim?.cancel(false)
         fim = vigia.schedule(::naoVeio, chegada, TimeUnit.MILLISECONDS)
@@ -304,6 +306,7 @@ class Conector(
         if (!aberto || rodando || !novo) return false
         aberto = false
         daqui = ""
+        sobre = null
         fim?.cancel(false)
         true
     }
@@ -420,6 +423,7 @@ class Conector(
         put("guia", GUIA)
         put("agora_no_celular", LocalDateTime.now().withNano(0).toString())
         if (daqui.isNotEmpty()) put("pedido_dela", daqui)
+        sobre?.let { put("mensagem_que_chegou", it) }
         if (memoria.notas.isNotEmpty()) putJsonArray("preferencias") { memoria.notas.forEach { add(it) } }
         putJsonArray("bancos") { ferramentas.bancos().forEach { add(it) } }
         if (memoria.rotinas.isNotEmpty()) putJsonArray("rotinas") { memoria.rotinas.forEach { add(it.nome) } }
@@ -479,6 +483,7 @@ class Conector(
         if (!aberto) return
         aberto = false
         daqui = ""
+        sobre = null
         fim?.cancel(false)
         ferramentas.ensino?.fechar(perguntou = false)
         relator.acabou(ferramentas.vista())

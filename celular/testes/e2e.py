@@ -346,6 +346,23 @@ def recado(*extras):
     return celular("am", "broadcast", "--include-stopped-packages", "-n", f"{PIKO}/piko.celular.TesteReceiver", *extras)
 
 
+def mostrar_registro(desde):
+    """Num cenário que falhou, o que o Android disse e onde o Piko estava parado."""
+    quem = celular("pidof", PIKO).split()[:1]
+    for pid in quem:  # o celular de teste deixa olhar por dentro de um aplicativo
+        pilha = adb("shell", f"su 0 debuggerd -j {pid}", segundos=40).splitlines()
+        print("PILHA", len(pilha), "linhas", flush=True)
+        blocos = [b for b in re.split(r"\n\s*\n", "\n".join(pilha)) if "piko." in b]
+        for bloco in blocos[:8]:
+            print("PILHA", "\nPILHA ".join(bloco.splitlines()[:30]), flush=True)
+    dele = "|".join([rf"^\S+ \S+ +{pid} " for pid in quem] + [re.escape(PIKO)])
+    sistema = r"ActivityTaskManager|ActivityManager|ANR|InputDispatcher|Accessibility|WindowManager|lowmemorykiller"
+    linhas = adb("logcat", "-d", "-v", "threadtime", "-T", desde).splitlines()
+    boas = [x for x in linhas if re.search(f"{dele}|{sistema}", x) and "PikoTeste" not in x]
+    for linha in boas[-250:]:
+        print("REGISTRO", linha[:260], flush=True)
+
+
 def conferir(o_que, certo):
     print(("  certo: " if certo else "  ERRADO: ") + o_que, flush=True)
     if not certo:
@@ -2318,7 +2335,9 @@ def lugar(combinar, avisou):
 def abrir_tela(tela, parte=""):
     """Abre esta tela do Piko do começo: sem o 0x10008000, o Android traria de volta a última que ficou aberta."""
     extra = ["--es", "parte", parte] if parte else []
-    celular("am", "start", "-W", "-f", "0x10008000", "-n", f"{PIKO}/piko.celular.{tela}", *extra)
+    veio = celular("am", "start", "-W", "-f", "0x10008000", "-n", f"{PIKO}/piko.celular.{tela}", *extra)
+    if "Status: ok" not in veio or "Error" in veio:
+        print(f"   ABRIR {tela}:", " ".join(veio.split()), flush=True)
 
 
 def botao_da_pagina(pessoa, nome, parte=""):
@@ -2497,12 +2516,18 @@ def main():
         print(f"\n=== {cenario.__name__}: {cenario.__doc__.splitlines()[0]}", flush=True)
         comeco, antes = time.monotonic(), len(problemas)
         tiradas.clear()
+        desde = celular("date", "+%m-%d %H:%M:%S.000")
         try:
             cenario(pessoa)
         except Exception:
             traceback.print_exc()
             conferir(f"{cenario.__name__} foi até o fim", False)
             fotografar(f"erro-{cenario.__name__}")
+        if len(problemas) > antes:
+            try:
+                mostrar_registro(desde)  # antes de voltar para a inicial, que muda tudo
+            except subprocess.TimeoutExpired:
+                print("REGISTRO o celular não respondeu", flush=True)
         print(f"  ({time.monotonic() - comeco:.0f} s)", flush=True)
         celular("input", "keyevent", "KEYCODE_HOME")
         time.sleep(1)

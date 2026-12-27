@@ -14,6 +14,8 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.RippleDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import android.util.TypedValue
@@ -30,6 +32,9 @@ import java.lang.ref.WeakReference
 abstract class Pagina : Activity() {
     protected lateinit var lista: LinearLayout
     protected var volta = false // a pessoa foi a outra tela resolver algo, e quer encontrar esta quando voltar
+
+    private val principal = Handler(Looper.getMainLooper())
+    private val saiu = Runnable(::sair)
 
     override fun onCreate(guardado: Bundle?) {
         super.onCreate(guardado)
@@ -60,10 +65,16 @@ abstract class Pagina : Activity() {
         refazer()
     }
 
+    override fun onStart() {
+        super.onStart()
+        principal.removeCallbacks(saiu)
+    }
+
+    /** Ela pode estar voltando agora mesmo, e o Android põe a tela nova no lugar desta. Espero um instante: se voltou, não há o que fechar. */
     override fun onStop() {
         super.onStop()
         if (PikoServico.pagina === this) PikoServico.pagina = null
-        sair()
+        principal.postDelayed(saiu, 500)
     }
 
     /**
@@ -74,7 +85,7 @@ abstract class Pagina : Activity() {
         val apagou = !getSystemService(PowerManager::class.java).isInteractive
         // Num celular lento, só fico sabendo que saí depois de ela já ter me aberto de novo, e fecharia a tela nova.
         val outra = ultima?.get()?.let { it !== this && it.taskId == taskId && !it.isFinishing } == true
-        if (outra || volta || apagou || isFinishing || isChangingConfigurations) return
+        if (outra || volta || apagou || isFinishing || isDestroyed || isChangingConfigurations) return
         getSystemService(ActivityManager::class.java).appTasks.filter { it.taskInfo.taskId == taskId }.forEach { it.finishAndRemoveTask() }
     }
 

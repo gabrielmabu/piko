@@ -5,6 +5,7 @@
 - **Me contar o que chega agora ouve áudio.** O Piko pergunta, abre a conversa, transcreve, volta e conta o que a pessoa falou, com a
   sugestão. Para ele não perguntar, ligue **Transcrever áudio sem perguntar**. A transcrição precisa estar ligada no WhatsApp.
 - **Mensagem que ficava escrita sem ir:** depois do aviso de envio, ele espera o botão de enviar aparecer antes de tentar outro jeito.
+- **Banco aberto logo que o Piko volta:** ele percebe que o banco acabou de abrir, sai e abre o banco de novo, em vez de deixar a tela de recusa.
 - **Escolher a rotina do atendente:** o nome dela aparece no botão, e um toque abre a lista. Antes, ficava apagado num fundo claro.
 - **Conector do Claude** voltou para a primeira tela, em **Ajustes**. Dentro dele também fica **Me chamar sozinho**.
 - **Na frase para o cliente, só {} já vira a quantidade.** E, se faltar algo no pedido, ele diz o que é.

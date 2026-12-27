@@ -25,26 +25,26 @@ class PikoServico : AccessibilityService() {
         atendimento = Atendimento(this).also { it.abrir() }
         vivo = this
         pagina?.refazer()
-        olharEmVolta(tentativas = 6)
+        olharEmVolta(tentativas = 30)
         if (Pagina.ligando) {
             Pagina.ligando = false
             startActivity(Intent(this, InicioActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
     }
 
-    /** Quem já está na frente quando me ligam também se anuncia ao Android, e parece ter acabado de abrir. Vejo antes quem é. */
-    private fun olharEmVolta(tentativas: Int) {
-        principal.postDelayed(
-            {
-                val pacote = frente()
-                atendimento?.jaAberto(pacote)
-                if (pacote.isEmpty() && tentativas > 1) return@postDelayed olharEmVolta(tentativas - 1)
-                cheguei = true
-                // Um banco que abriu bem agora ainda não estava na frente quando olhei, e o anúncio dele eu deixei passar.
-                for (espera in listOf(700L, 2000L)) principal.postDelayed({ atendimento?.abriram(frente()) }, espera)
-            },
-            500,
-        )
+    /**
+     * Quem já está na frente quando me ligam também se anuncia ao Android, e parece ter acabado de abrir. Por isso vejo logo quem é: se depois
+     * disso um banco chega à frente, ele abriu agora, me viu ligado, e tem de abrir de novo sem mim.
+     */
+    private fun olharEmVolta(tentativas: Int, vez: Int = 1, estava: String = "") {
+        val pacote = estava.ifEmpty { frente().also { atendimento?.jaAberto(it) } }
+        if (vez < 5 || pacote.isEmpty() && vez < tentativas) {
+            principal.postDelayed({ olharEmVolta(tentativas, vez + 1, pacote) }, 100)
+            return
+        }
+        cheguei = true
+        // Um banco que abriu bem agora pode já ter se anunciado, e eu deixei passar.
+        for (espera in listOf(100L, 700L, 2000L)) principal.postDelayed({ atendimento?.abriram(frente()) }, espera)
     }
 
     override fun onAccessibilityEvent(evento: AccessibilityEvent) {

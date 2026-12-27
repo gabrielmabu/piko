@@ -11,11 +11,23 @@
             android:exported="true"
             tools:ignore="ExportedReceiver" />
 
-        <!-- O teste abre esta tela direto. Na versão que se instala, só o Piko a abre. -->
+        <!-- O teste abre estas telas direto. Na versão que se instala, só o Piko as abre. -->
         <activity
             android:name=".ConectorActivity"
             android:exported="true"
             android:label="Claude com o seu plano"
+            tools:replace="android:exported" />
+
+        <activity
+            android:name=".TarefaActivity"
+            android:exported="true"
+            android:label="Me chamar sozinho"
+            tools:replace="android:exported" />
+
+        <activity
+            android:name=".AssuntoActivity"
+            android:exported="true"
+            android:label="Piko"
             tools:replace="android:exported" />
     </application>
 </manifest>

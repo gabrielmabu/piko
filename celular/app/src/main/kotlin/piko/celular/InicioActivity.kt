@@ -33,7 +33,7 @@ class InicioActivity : Pagina() {
             when {
                 !v.ligado -> linha("Me contar o que chega", "desligado", faz = parte(AtendenteActivity.CONTAR))
                 !escuta -> linha("Me contar o que chega", "falta permitir", Tom.FALTA, faz = parte(AtendenteActivity.CONTAR))
-                !Atende.pensa(config) -> linha("Me contar o que chega", "só leio, sem sugerir", Tom.FALTA, faz = parte(AtendenteActivity.CONTAR))
+                !Atende.pensa(config) -> linha("Me contar o que chega", "falta 1 passo", Tom.FALTA, faz = parte(AtendenteActivity.CONTAR))
                 else -> linha("Me contar o que chega", "ligado", Tom.LIGADO, faz = parte(AtendenteActivity.CONTAR))
             }
             val atende = config.escopo.pronto

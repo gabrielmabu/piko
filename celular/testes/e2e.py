@@ -604,7 +604,7 @@ def direto(pessoa):
     pessoa.recusar(cartao)
     pessoa.terminar()
 
-    onde = botao_da_pagina(pessoa, "Voltar a perguntar")
+    onde = botao_da_pagina(pessoa, "Voltar a perguntar", "GUARDADO")
     fotografar("direto-guardado")
     toque(onde)
     time.sleep(1)
@@ -740,19 +740,17 @@ def conversa_nova(pessoa):
 def falado(pessoa):
     """O que a pessoa fala com o Piko começa uma tarefa no Claude do plano dela, sem ela abrir o aplicativo dele."""
     ficha = "sk-ant-oat01-" + "t" * 30
-    largura, altura = map(int, re.findall(r"(\d+)x(\d+)", celular("wm", "size"))[-1])
+    largura = int(re.findall(r"(\d+)x\d+", celular("wm", "size"))[-1])
     with ClaudeDoPlano() as claude:
         claude.usar("terminar", fala="Oi, sou eu, o Claude.")  # a tela só oferece isto a quem já ligou o conector
         desligar()
-        celular("am", "start", "-W", "-n", f"{PIKO}/piko.celular.ConectorActivity")
+        abrir_tela("TarefaActivity")
         time.sleep(2)
-        for copiado in ("https://api.anthropic.com/v1/claude_code/routines/trig_01Teste/fire", ficha):
-            for _ in range(5):  # num emulador lento, o mesmo gesto rola menos
-                rolar = (largura // 2, int(altura * 0.8), largura // 2, int(altura * 0.1))
-                celular("input", "swipe", *map(str, rolar), "100")
-                time.sleep(2)
-                if na_tela("Colar"):
-                    break
+        fotografar("falado-guia")
+        for _ in range(3):  # os passos que ela faz no site
+            toque(na_tela("Próximo"))
+            time.sleep(1)
+        for copiado in (ficha, "https://api.anthropic.com/v1/claude_code/routines/trig_01Teste/fire"):
             fotografar(f"falado-{'ficha' if copiado == ficha else 'endereco'}")
             recado("--es", "copiado", copiado)
             _, linha = na_tela("Colar")
@@ -947,7 +945,7 @@ def botao_de_rotina(pessoa):
     conferir("o mesmo formulário de novo pergunta", cartao and len(enviados) == 2)
     pessoa.recusar(cartao)
     pessoa.terminar()
-    onde = botao_da_pagina(pessoa, "Voltar a perguntar isto")
+    onde = botao_da_pagina(pessoa, "Voltar a perguntar isto", "GUARDADO")
     fotografar("rotina-guardada")
     toque(onde)
     time.sleep(1)
@@ -989,7 +987,7 @@ def rotina_inteira(pessoa):
     pessoa.terminar()
     conferir("outra quantidade também vai até o fim", enviados[2:] and enviados[3:] == ["aprovado Pedido de 60"])
     conferir("sem mais nenhum cartão", not pessoa.diario.procurar("PikoTeste", lambda t: t["tipo"] == "cartao", comeco))
-    toque(botao_da_pagina(pessoa, "Voltar a perguntar isto"))
+    toque(botao_da_pagina(pessoa, "Voltar a perguntar isto", "GUARDADO"))
     time.sleep(1)
     recado("--es", "rotinas", em_base64([]))
 
@@ -1270,7 +1268,7 @@ def pelo_nome(pessoa):
     dizer("Igor, que horas são?")
     conferir("por outro nome, não atende", pessoa._proximo("escutou", 10, lambda t: len(t["texto"].split()) > 2))
     time.sleep(3)
-    toque(botao_da_pagina(pessoa, "Ensinar a minha voz"))
+    toque(botao_da_pagina(pessoa, "Ensinar a minha voz", "FALAR"))
     time.sleep(1)
     fotografar("ensinar-voz")
     for resto in ("que horas são", "abre o WhatsApp", "liga a lanterna"):
@@ -1284,7 +1282,7 @@ def pelo_nome(pessoa):
     dizer("Igor, que horas são?")
     dito = pessoa.terminar()
     conferir("depois de aprender, atende", dito and dito.startswith(("São ", "É ")))
-    toque(botao_da_pagina(pessoa, "Esquecer os nomes que aprendi"))
+    toque(botao_da_pagina(pessoa, "Esquecer os nomes que aprendi", "FALAR"))
     time.sleep(1)
     celular("input", "keyevent", "KEYCODE_HOME")
     time.sleep(1)
@@ -1295,7 +1293,7 @@ def pelo_nome(pessoa):
 
 def boneco(pessoa):
     """A pessoa esconde o mascote, e o Piko continua ligado: ele só aparece junto do painel. E desliga sem ele."""
-    toque(botao_da_pagina(pessoa, "Esconder"))
+    toque(botao_da_pagina(pessoa, "Boneco na tela", "FALAR"))
     time.sleep(1)
     fotografar("boneco-opcao")
     celular("input", "keyevent", "KEYCODE_HOME")
@@ -1311,10 +1309,10 @@ def boneco(pessoa):
     conferir("enquanto trabalha, aparece", painel and painel["visivel"])
     fechou = pessoa._proximo("fechou", 40)
     conferir("acabou, e some de novo", fechou and not fechou["visivel"] and not boneco_a_vista())
-    toque(botao_da_pagina(pessoa, "Mostrar"))
+    toque(botao_da_pagina(pessoa, "Boneco na tela", "FALAR"))
     time.sleep(1)
     conferir("a pessoa pediu, e ele voltou para a tela", boneco_a_vista())
-    toque(botao_da_pagina(pessoa, "Desligar"))
+    toque(botao_da_pagina(pessoa, "Desligar o Piko"))
     time.sleep(3)
     fotografar("desligado-na-tela")
     conferir("e desliga pela tela do Piko", not ligado())
@@ -1506,7 +1504,7 @@ def volta_sozinho(pessoa):
     # Alguns celulares desligam o Piko ao limpar os aplicativos. Abrir o Piko basta para ligar.
     desligar()
     inicio = len(pessoa.diario.linhas)
-    celular("am", "start", "-W", "-n", f"{PIKO}/piko.celular.InicioActivity")
+    abrir_tela("InicioActivity")
     conferir("abrir o Piko já liga o Piko", voltou(pessoa, inicio, 15))
     time.sleep(1)
     fotografar("inicio-liberado")
@@ -1515,7 +1513,7 @@ def volta_sozinho(pessoa):
     pessoa.abrir_menu(pessoa.diario.ultima("PikoTeste", "ligado")["mascote"])
     toque(pessoa.painel("Desligar o Piko", 10)["botoes"]["Desligar o Piko"])
     time.sleep(2)
-    celular("am", "start", "-W", "-n", f"{PIKO}/piko.celular.InicioActivity")
+    abrir_tela("InicioActivity")
     time.sleep(4)
     conferir("mas desligado pelo menu ele continua desligado", not ligado())
     celular("input", "keyevent", "KEYCODE_HOME")
@@ -1525,7 +1523,7 @@ def volta_sozinho(pessoa):
 
 def fechar(pessoa):
     """Sair da tela do Piko não desliga nada, e ela some da lista de onde a pessoa fecha os aplicativos."""
-    celular("am", "start", "-W", "-n", f"{PIKO}/piko.celular.InicioActivity")
+    abrir_tela("InicioActivity")
     time.sleep(2)
     for _ in range(3):  # num emulador que acabou de ligar, a tecla pode se perder
         celular("input", "keyevent", "KEYCODE_APP_SWITCH")
@@ -1628,7 +1626,7 @@ def preparar_celular(pessoa):
     celular("pm", "revoke", PIKO, "android.permission.WRITE_SECURE_SETTINGS")
     celular("appops", "set", PIKO, "GET_USAGE_STATS", "default")
     celular("settings", "put", "global", "development_settings_enabled", "0")
-    celular("am", "start", "-W", "-n", f"{PIKO}/piko.celular.InicioActivity")
+    abrir_tela("InicioActivity")
     time.sleep(4)
     fotografar("preparar-inicio")
     conferir("a primeira tela oferece a preparação", tocar_na_tela("^Começar$"))
@@ -1653,7 +1651,7 @@ def preparar_celular(pessoa):
     conferir("sete toques mostram as opções do desenvolvedor", ligou)
     celular("input", "keyevent", "KEYCODE_HOME")
     time.sleep(3)
-    celular("am", "start", "-W", "-n", f"{PIKO}/piko.celular.InicioActivity")
+    abrir_tela("InicioActivity")
     time.sleep(3)
     tocar_na_tela("^Começar$")
     fotografar("preparar-parear")
@@ -1714,7 +1712,7 @@ def preparar_celular(pessoa):
     celular("cmd", "statusbar", "collapse")
     celular("input", "keyevent", "KEYCODE_HOME")
     time.sleep(3)  # senão a tela inicial pode chegar depois, por cima do Piko
-    celular("am", "start", "-W", "-n", f"{PIKO}/piko.celular.InicioActivity")
+    abrir_tela("InicioActivity")
     time.sleep(3)
     tocar_na_tela("^Começar$")
     fotografar("preparar-ligar")
@@ -1798,7 +1796,9 @@ def ensinar(pessoa):
     pessoa.recusar(cartao)
     pessoa.terminar()
     conferir("repete pelo nome, com os passos dela", lidas and "clica no João Teste" in lidas[0])
-    onde = botao_da_pagina(pessoa, "Esquecer")
+    toque(botao_da_pagina(pessoa, "Fazer o oi", "ROTINAS"))
+    time.sleep(1)
+    onde = achar_na_pagina(pessoa, "Esquecer")
     fotografar("ensinar-guardada")
     toque(onde)
     time.sleep(1)
@@ -1923,7 +1923,7 @@ def agendar(pessoa):
     conferir("desbloqueou, e foi", [e.split("|", 1)[1] for e in enviadas()][1:] == ["Já acordei"])
 
     marcar("Não era para ir", 3600)
-    onde = botao_da_pagina(pessoa, "Cancelar")
+    onde = botao_da_pagina(pessoa, "Cancelar", "AGENDADOS")
     fotografar("agendar-lista")
     toque(onde)
     time.sleep(1)
@@ -2092,7 +2092,7 @@ def atendente(pessoa):
     time.sleep(8)
     conferir("uma vez para cada um, e sem IA", len(enviadas()) == antes + 2 and len(atendidos) == pensou)
 
-    toque(botao_da_pagina(pessoa, "Ver"))
+    toque(botao_da_pagina(pessoa, "Atendente"))
     time.sleep(3)
     fotografar("atendente-tela")
     recado("--es", "recado", em_base64({}))
@@ -2292,10 +2292,21 @@ def lugar(combinar, avisou):
     celular("cmd", "location", "providers", "remove-test-provider", "fused")
 
 
-def botao_da_pagina(pessoa, nome):
-    """Abre a tela do Piko, rola até este botão e diz onde ele está."""
-    celular("am", "start", "-W", "-n", f"{PIKO}/piko.celular.InicioActivity")
+def abrir_tela(tela, parte=""):
+    """Abre esta tela do Piko do começo: sem o 0x10008000, o Android traria de volta a última que ficou aberta."""
+    extra = ["--es", "parte", parte] if parte else []
+    celular("am", "start", "-W", "-f", "0x10008000", "-n", f"{PIKO}/piko.celular.{tela}", *extra)
+
+
+def botao_da_pagina(pessoa, nome, parte=""):
+    """Abre a primeira tela do Piko, ou um assunto dela, rola até este botão e diz onde ele está."""
+    abrir_tela("AssuntoActivity" if parte else "InicioActivity", parte)
     time.sleep(4)  # a lista dos aplicativos chega depois, e empurra o que vem abaixo dela
+    return achar_na_pagina(pessoa, nome)
+
+
+def achar_na_pagina(pessoa, nome):
+    """Como botao_da_pagina, na tela que já está aberta."""
     desde = len(pessoa.diario.linhas)
     recado("--es", "achar", nome)
     achou = pessoa.diario.esperar("PikoTeste", lambda t: t["tipo"] == "achou", desde, 20)
@@ -2312,7 +2323,7 @@ def entregue(_):
     de_teste = "DEBUGGABLE" in sobre or "TesteReceiver" in sobre
     conferir("a parte de teste ficou de fora", "versionName" in sobre and not de_teste)
     celular("pm", "grant", PIKO, "android.permission.RECORD_AUDIO")
-    celular("am", "start", "-W", "-n", f"{PIKO}/piko.celular.InicioActivity")
+    abrir_tela("InicioActivity")
     time.sleep(2)
     fotografar("entregue-inicio")
     toque(na_tela("Escolher"))
@@ -2322,7 +2333,7 @@ def entregue(_):
     toque(na_tela("Claude com o seu plano"))
     time.sleep(2)
     fotografar("entregue-plano")
-    conferir("o plano do Claude mostra os passos", na_tela("1. Abra os conectores do Claude"))
+    conferir("o plano do Claude mostra os passos", na_tela("Abra os conectores do Claude"))
     celular("input", "keyevent", "KEYCODE_BACK")
     time.sleep(1)
     toque(na_tela("Trocar"))
@@ -2446,11 +2457,11 @@ def main():
     preparar(sys.argv[1])
     threading.Thread(target=ThreadingHTTPServer(("127.0.0.1", PORTA), Servidor).serve_forever, daemon=True).start()
     diario = Diario()
-    celular("am", "start", "-W", "-n", f"{PIKO}/piko.celular.InicioActivity")
+    abrir_tela("InicioActivity")
     time.sleep(2)
     fotografar("inicio-desligado")
     ligar(diario)
-    celular("am", "start", "-W", "-n", f"{PIKO}/piko.celular.InicioActivity")
+    abrir_tela("InicioActivity")
     time.sleep(2)
     fotografar("inicio-ligado")
     celular("input", "keyevent", "KEYCODE_HOME")

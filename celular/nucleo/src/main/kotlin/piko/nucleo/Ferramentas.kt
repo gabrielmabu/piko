@@ -28,7 +28,7 @@ class Saida(val texto: String, val erro: Boolean, val imagem: Imagem? = null)
 private const val MAX_LINHAS = 140
 private const val MAX_LETRAS = 7000
 private const val MAX_LISTA = 14_000 // letras de uma lista longa, por vez
-private const val SEM_NOTIFICACOES = "a pessoa não me deu acesso às notificações. Peça para ela abrir o Piko e permitir em “Ler e responder notificações”"
+private const val SEM_NOTIFICACOES = "a pessoa não me deu acesso às notificações. Peça para ela abrir o Piko e permitir em Permissões, “Ler notificações”"
 private const val MAX_ESCOPO = 3000
 private const val MAX_ROLAGENS = 40
 private const val TEMPO_DA_LISTA = 40_000L // quem pediu, pela ponte, também espera
@@ -369,7 +369,7 @@ class Ferramentas(
         memoria.recado = novo.copy(desde = System.currentTimeMillis())
         agiu = true
         concluiu = true
-        return "o recado está ligado, e se desliga sozinho ${quandoFalado(novo.ate!!, agora())}. Ela pode apagar a tela. Se quiser desligar antes, é em Atendente, na tela do Piko"
+        return "o recado está ligado, e se desliga sozinho ${quandoFalado(novo.ate!!, agora())}. Ela pode apagar a tela. Se quiser desligar antes, é em Recado de ausência, na tela do Piko"
     }
 
     private fun prepararAtendente(d: Dados): String {

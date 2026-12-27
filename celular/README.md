@@ -67,7 +67,7 @@ Quem não quiser a depuração pode pular essa parte: o Piko funciona, mas você
 ### Atualizar
 
 Uma vez por dia, no Wi-Fi, o Piko vê se há versão nova nesta página, confere se ela tem a mesma assinatura e a instala
-quando ninguém está usando o celular. Alguns celulares pedem um toque. Para desligar, use **Atualizar sozinho**, na tela
+quando ninguém está usando o celular. Alguns celulares pedem um toque. Para desligar, use **Versão**, na tela
 dele. Da 0.3 para a 0.4, a primeira vez é na mão: instale por cima, sem desinstalar, e nada se perde.
 
 <details>
@@ -126,7 +126,7 @@ tela do conector. Ela leva um tempo para começar, e o Claude limita quantas vez
 - **Segure** para escrever em vez de falar, abrir os ajustes ou desligar.
 - **Arraste** para mudar de lugar.
 - No meio do trabalho, toque nele e corrija: "não, é 60". Se você mexer na tela, ele para e olha de novo.
-- **Boneco na tela** mostra ou esconde o boneco. Escondido, o Piko continua ligado, e ele só aparece enquanto trabalha,
+- **Voz e boneco > Boneco na tela** mostra ou esconde o boneco. Escondido, o Piko continua ligado, e ele só aparece enquanto trabalha,
   junto do botão de parar. Com o Claude do seu plano, ele começa escondido.
 - **Chamar pelo nome** (Android 13 ou mais novo): diga tudo de uma vez, "Piko, abre o WhatsApp". Só o nome, sozinho,
   costuma não ser entendido. Se ele não atender, use **Ensinar a minha voz**. Só ouve com a tela acesa.
@@ -160,7 +160,7 @@ então pode demorar uns minutos. A lista fica em **Agendados**, com **Cancelar**
 
 ### Notificações
 
-Com **Ler e responder notificações** ligado na tela do Piko, dá para pedir "o que chegou?" e "responde que já vou". O cartão
+Com **Permissões > Ler notificações** ligado na tela do Piko, dá para pedir "o que chegou?" e "responde que já vou". O cartão
 é o mesmo de um envio. Notificação de banco e com código de acesso, ele não lê.
 
 ### Mensagem sem perguntar
@@ -184,11 +184,11 @@ naquela página do site ou tela do aplicativo. Daí em diante, ele mostra o que 
 
 Ele ainda pergunta quando há dinheiro na tela, quando o mesmo formulário vai de novo em seguida, depois de dez toques em dez
 minutos e quando não dá para saber em que página está. Apagar, publicar, aceitar termos e dar permissão nunca vão sozinhos.
-Para desfazer, na tela do Piko, **Voltar a perguntar isto**.
+Para desfazer, na tela do Piko, **O que guardei > Voltar a perguntar isto**.
 
 ### Me contar o que chega
 
-Na tela do Piko, **Atendente > Me contar o que chega**. Escolha as pessoas, uma palavra do nome delas na agenda, ou todas. Quando uma
+Na tela do Piko, **Me contar o que chega**. Escolha as pessoas, uma palavra do nome delas na agenda, ou todas. Quando uma
 escreve, ele conta o que ela disse e oferece um próximo passo. Com a tela acesa e desbloqueada, fala e ouve a resposta: “sim”, “não”, “pode
 enviar”, “os dois”, ou o que você quer que ele faça. Bloqueado, numa ligação ou com música tocando, fica só um aviso com os botões.
 

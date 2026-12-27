@@ -99,6 +99,17 @@
             android:label="Registro do Piko" />
 
         <activity
+            android:name=".AssuntoActivity"
+            android:exported="false"
+            android:label="Piko"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".TarefaActivity"
+            android:exported="false"
+            android:label="Me chamar sozinho" />
+
+        <activity
             android:name=".AtendenteActivity"
             android:exported="false"
             android:label="Atendente"

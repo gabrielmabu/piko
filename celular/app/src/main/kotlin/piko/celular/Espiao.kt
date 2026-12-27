@@ -44,7 +44,7 @@ object Espiao {
     /** Rola a tela do Piko até o botão com este nome e conta onde ele ficou. Quem toca nele é o teste. */
     fun achar(tela: Activity, nome: String) {
         fun procurar(vista: View): View? = when (vista) {
-            is ViewGroup -> (0 until vista.childCount).firstNotNullOfOrNull { procurar(vista.getChildAt(it)) }
+            is ViewGroup -> if (vista.isClickable && vista.tag == nome) vista else (0 until vista.childCount).firstNotNullOfOrNull { procurar(vista.getChildAt(it)) }
             is TextView -> vista.takeIf { it.isClickable && it.text.toString() == nome }
             else -> null
         }

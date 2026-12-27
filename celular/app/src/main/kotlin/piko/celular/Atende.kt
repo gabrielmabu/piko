@@ -277,7 +277,7 @@ object Atende {
         // O Android junta os avisos parecidos num bloco fechado, e os botões somem. O que já foi feito fica quieto, em outro bloco.
         val canal = if (feito) FEITO else CANAL
         if (avisos.activeNotifications.any { it.tag == marca && it.id == AVISO && it.notification.channelId != canal }) avisos.cancel(marca, AVISO)
-        val abre = PendingIntent.getActivity(contexto, 0, Intent(contexto, AtendenteActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val abre = PendingIntent.getActivity(contexto, 2, Intent(contexto, AtendenteActivity::class.java).putExtra("parte", AtendenteActivity.ATENDER), PendingIntent.FLAG_IMMUTABLE)
         val aviso = Notification.Builder(contexto, canal).setSmallIcon(R.drawable.mascote_liso).setContentTitle(titulo).setContentText(texto)
             .setStyle(Notification.BigTextStyle().bigText(texto)).setContentIntent(abre).setAutoCancel(true)
             .setVisibility(Notification.VISIBILITY_PRIVATE).setCategory(Notification.CATEGORY_MESSAGE)

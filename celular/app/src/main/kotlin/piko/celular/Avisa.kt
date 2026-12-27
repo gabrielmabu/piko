@@ -188,7 +188,7 @@ object Avisa {
 
     private fun aviso(contexto: Context, marca: String, titulo: String, texto: String, botoes: List<Pair<String, String>> = emptyList()) {
         avisos(contexto).createNotificationChannel(NotificationChannel(CANAL, "Mensagens: o que posso fazer", NotificationManager.IMPORTANCE_HIGH))
-        val abre = PendingIntent.getActivity(contexto, 0, Intent(contexto, AtendenteActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val abre = PendingIntent.getActivity(contexto, 1, Intent(contexto, AtendenteActivity::class.java).putExtra("parte", AtendenteActivity.CONTAR), PendingIntent.FLAG_IMMUTABLE)
         val aviso = Notification.Builder(contexto, CANAL).setSmallIcon(R.drawable.mascote_liso).setContentTitle(titulo).setContentText(texto)
             .setStyle(Notification.BigTextStyle().bigText(texto)).setContentIntent(abre).setAutoCancel(true)
             .setVisibility(Notification.VISIBILITY_PRIVATE).setCategory(Notification.CATEGORY_MESSAGE)

@@ -11,15 +11,7 @@ class RegistroActivity : Pagina() {
     override fun montar() {
         registro = Registro(this)
         val relatos = registro.ler().reversed()
-        lista.addView(texto("Registro", 24f, forte = true))
-        lista.addView(
-            texto(
-                "Cada pedido, com os passos, o tempo e o gasto. Fica só neste celular. Quando algo dá errado, ele guarda também o que estava na tela, " +
-                    "e isso pode ter nomes e mensagens: olhe antes de mandar para alguém.",
-                16f, cor = Painel.CLARO,
-            ),
-            embaixo(6),
-        )
+        cabeca("Registro", "Cada pedido, com os passos, o tempo e o gasto. Antes de mandar, veja se há nomes ou mensagens.")
         if (relatos.isEmpty()) {
             quadro { addView(texto("Ainda não há nada aqui. Peça alguma coisa ao Piko.", 17f)) }
             return

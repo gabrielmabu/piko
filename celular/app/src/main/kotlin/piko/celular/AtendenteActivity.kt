@@ -11,7 +11,6 @@ import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Spinner
-import android.widget.Switch
 import android.widget.Toast
 import piko.nucleo.App
 import piko.nucleo.Notificacao
@@ -33,24 +32,25 @@ class AtendenteActivity : Pagina() {
 
     override fun montar() {
         config = Config(this)
+        when (intent.getStringExtra("parte")) {
+            CONTAR -> {
+                cabeca("Me contar o que chega", "Digo quem escreveu, o que quer, e ofereço o próximo passo.")
+                falta(pensa = config.vigia.ligado)
+                vigia()
+            }
+            RECADO -> {
+                cabeca("Recado de ausência", "Quem escrever no WhatsApp recebe uma vez, até a hora que você disser.")
+                falta(pensa = false)
+                recado()
+            }
+            else -> atender()
+        }
+    }
+
+    private fun atender() {
         val e = config.escopo
-        lista.addView(texto("Atendente", 24f, forte = true))
-        lista.addView(
-            texto(
-                "Chega uma mensagem, eu vejo se posso responder e aviso o que o cliente falou, com a resposta pronta. Grupos, bancos e códigos ficam de fora.",
-                16f, cor = Painel.CLARO,
-            ),
-            embaixo(6),
-        )
-        etapa(
-            "O jeito fácil: conte ao Claude",
-            "Diga a ele, por texto ou voz: “prepara o atendente do Piko”, quem atender, o que responder e o que deixar com você. Ele organiza e manda para " +
-                "cá. Eu mostro o resumo, e só vale com o seu toque. Abaixo dá para ver e mudar tudo.",
-            false,
-        )
-        falta()
-        vigia()
-        recado()
+        cabeca("Atendente", "Preparo a resposta dos clientes que você escolher.")
+        falta(pensa = true)
         val pode = e.texto.isNotBlank() && e.apps.isNotEmpty()
         val estado = when {
             e.pronto && !e.escolheu -> "Estou atendendo todo mundo. Para deixar de fora os contatos pessoais, diga abaixo quem atender."
@@ -60,22 +60,13 @@ class AtendenteActivity : Pagina() {
         }
         val ligar = (if (e.ligado) "Desligar" else "Ligar o atendente") to { mudar(config.escopo.copy(ligado = !e.ligado)) }
         if (e.ligado || pode) etapa("Atender mensagens", estado, !e.ligado, ligar, pronta = e.pronto) else etapa("Atender mensagens", estado, false)
-
-        quadro {
-            addView(texto("O que posso responder", 18f, forte = true))
-            addView(
-                texto(
-                    "Escreva como se explicasse a um colega novo: o que dizer, e o que deixar para você. Só ponha o que o cliente pode saber.",
-                    16f, cor = Painel.CLARO,
-                ),
-                embaixo(4),
-            )
+        dobra("O que posso responder", if (e.texto.isBlank()) "falta" else "escrito", if (e.texto.isBlank()) Tom.FALTA else Tom.NEUTRO) {
+            addView(texto("Escreva como a um colega novo: o que dizer, e o que deixar para você.", 16f, cor = Painel.CLARO))
             val campo = campo(e.texto, "Entregamos de segunda a sábado, das 8 às 17.\nPedido mínimo: 10 unidades.\nDesconto e reclamação: deixar comigo.", 6)
             addView(campo, embaixo(10))
             addView(pilula("Guardar", forte = true).apply { setOnClickListener { mudar(config.escopo.copy(texto = campo.text.toString().trim())) } }, embaixo(10))
         }
-        quadro {
-            addView(texto("Onde", 18f, forte = true))
+        dobra("Onde", if (e.apps.isEmpty()) "falta" else e.apps.joinToString(", ", transform = Nomes(this)::de), if (e.apps.isEmpty()) Tom.FALTA else Tom.NEUTRO) {
             val conversas = Nomes(context).todos().filter { Regras.conversa(it.pacote) }.distinctBy { it.pacote }
             if (conversas.isEmpty()) addView(texto("Não achei WhatsApp nem Instagram neste celular.", 16f, cor = Painel.CLARO))
             conversas.forEach { app ->
@@ -83,15 +74,16 @@ class AtendenteActivity : Pagina() {
             }
         }
         quem()
+        sozinho()
         pedido()
         if (e.texto.isNotBlank()) testar()
-        sozinho()
-        etapa(
-            "Para onde vai a mensagem",
-            "O que o cliente escreveu e o seu texto vão para a sua conta do Claude ou para a IA da sua chave. De quem não está na sua escolha, não vai nada. No plano grátis do Gemini, o Google pode usar o que recebe para melhorar os " +
-                "produtos dele. Se isso for um problema, use uma chave paga. O que respondi fica no Registro, só neste celular.",
-            false,
-        )
+        quadro {
+            mais(
+                "O jeito fácil é contar ao Claude: “prepara o atendente do Piko”. Ele organiza e manda para cá, e só vale com o seu toque.\n\nA mensagem do cliente e o " +
+                    "seu texto vão para a sua conta do Claude ou para a IA da sua chave. De quem não está na sua escolha, não vai nada. No plano grátis do Gemini, " +
+                    "o Google pode usar o que recebe para melhorar os produtos dele. Grupos, bancos e códigos ficam de fora.",
+            )
+        }
     }
 
     /** Contar o que chega e oferecer o próximo passo. */
@@ -104,21 +96,12 @@ class AtendenteActivity : Pagina() {
             refazer()
         }
         quadro {
-            addView(texto("Me contar o que chega", 18f, forte = true))
-            addView(
-                texto(
-                    "Chega uma mensagem, eu digo o que a pessoa falou e ofereço o próximo passo: marcar na agenda, lançar um pedido ou responder. Você diz “sim”, " +
-                        "“não” ou outra coisa. Só falo com a tela acesa e desbloqueada. Bloqueado, fica um aviso com os botões. Quem o atendente já atende fica com ele.",
-                    16f, cor = Painel.CLARO,
-                ),
-                embaixo(4),
-            )
             addView(chave("Me contar", v.ligado) { sim -> muda(config.vigia.copy(ligado = sim, apps = conversas)) }, embaixo(6))
-            if (!v.ligado) return@quadro
+            if (!v.ligado) return@quadro mais(CONTAR_MAIS)
             addView(chave("Falar em voz alta", v.falar) { sim -> muda(config.vigia.copy(falar = sim)) }, embaixo(6))
             addView(chave("De qualquer pessoa", v.todos) { sim -> muda(config.vigia.copy(todos = sim)) }, embaixo(6))
             if (v.todos) {
-                addView(texto("Toda mensagem do WhatsApp e do Instagram vai para a IA e gasta um pouco do seu limite. Grupos não.", 16f, cor = Painel.CLARO), embaixo(4))
+                addView(texto("Cada mensagem vai para a IA e gasta um pouco do seu limite.", 16f, cor = Painel.CLARO), embaixo(4))
             } else {
                 addView(texto("Quem tem esta palavra no nome da agenda", 16f, cor = Painel.CLARO), embaixo(8))
                 val palavra = campo(v.palavra, "O nome da empresa, por exemplo", 1)
@@ -134,8 +117,9 @@ class AtendenteActivity : Pagina() {
                 addView(guardar, embaixo(10))
             }
             val quantos = config.costumes.size
+            mais(CONTAR_MAIS)
             if (quantos == 0) return@quadro
-            addView(texto("Aprendi com as suas últimas $quantos escolhas. Elas ficam neste celular, e vão para a IA junto da próxima mensagem.", 16f, cor = Painel.CLARO), embaixo(10))
+            addView(texto("Aprendi com as suas últimas $quantos escolhas.", 16f, cor = Painel.CLARO), embaixo(10))
             addView(pilula("Esquecer o que aprendi", forte = false).apply { setOnClickListener { config.costumes = emptyList(); refazer() } }, embaixo(8))
         }
     }
@@ -152,15 +136,7 @@ class AtendenteActivity : Pagina() {
         val conversas = Nomes(this).todos().filter { Regras.conversa(it.pacote) && "whatsapp" in it.pacote }.distinctBy { it.pacote }
         if (conversas.isEmpty() || !OuvinteServico.permitido(this)) return
         quadro {
-            addView(texto("Recado de ausência", 18f, forte = true))
-            addView(
-                texto(
-                    "Vai dormir ou ficar ocupado? Quem escrever no WhatsApp recebe este recado, uma vez cada um, até a hora que você disser. Grupos não. " +
-                        "{nome} vira o primeiro nome do contato na sua agenda.",
-                    16f, cor = Painel.CLARO,
-                ),
-                embaixo(4),
-            )
+            addView(texto("{nome} vira o primeiro nome do contato. Grupos não recebem.", 16f, cor = Painel.CLARO))
             val campo = campo(r.texto.ifEmpty { "Oi, {nome}! Agora não consigo falar, mas te respondo assim que puder." }, "", 3)
             addView(campo, embaixo(10))
             addView(texto("Até as… (hora de 0 a 23)", 16f, cor = Painel.CLARO), embaixo(8))
@@ -184,47 +160,39 @@ class AtendenteActivity : Pagina() {
         }
     }
 
-    private fun falta() {
-        if (config.tarefa.pronta && Atende.ia(config) != null) quadro {
+    private fun falta(pensa: Boolean) {
+        if (pensa && config.tarefa.pronta && Atende.ia(config) != null) quadro {
             addView(texto("Quem pensa", 18f, forte = true))
             addView(chave("O Claude da minha conta", config.atendePeloPlano) { sim -> config.atendePeloPlano = sim; refazer() }, embaixo(6))
             addView(texto("Desligado, uso a sua chave: responde mais rápido, e é cobrado à parte.", 16f, cor = Painel.CLARO), embaixo(4))
         }
-        if (!Atende.pensa(config)) {
-            etapa(
-                "Falta quem pensa",
-                "Para usar o Claude da sua conta, crie a tarefa em “Conector do Claude”: precisa do plano Pro ou maior, e cada mensagem gasta um pouco do seu " +
-                    "limite. Ou cole aqui uma chave do Gemini, que responde mais rápido.",
-                false, "Criar a tarefa" to { abrir(Intent(this, ConectorActivity::class.java)) },
-            )
-            quadro {
+        val faltas = listOfNotNull(
+            Triple("Falta ler as notificações", "É por elas que a mensagem chega a mim.", "Permitir" to { abrir(notificacoes()) }).takeIf { !OuvinteServico.permitido(this) },
+            Triple("Falta poder avisar", "É no aviso que você vê a mensagem e toca nos botões.", "Permitir" to { pedir(Manifest.permission.POST_NOTIFICATIONS) })
+                .takeIf { Build.VERSION.SDK_INT >= 33 && !tem(Manifest.permission.POST_NOTIFICATIONS) },
+            Triple(SEM_IA, "Sem isso, eu não sugiro nada. O Claude da sua conta precisa do plano Pro ou maior.", "Usar o Claude" to { abrir(if (config.claudeVeio) TarefaActivity::class.java else ConectorActivity::class.java) })
+                .takeIf { pensa && !Atende.pensa(config) },
+        )
+        val (nome, explica, botao) = faltas.firstOrNull() ?: return
+        etapa(nome, explica + if (faltas.size > 1) " Depois, falta mais ${faltas.size - 1}." else "", true, botao)
+        if (nome == SEM_IA) {
+            dobra("Ou usar uma chave do Gemini") {
+                addView(texto("No plano grátis, o Google pode usar as mensagens para melhorar os produtos dele.", 16f, cor = Painel.CLARO))
                 val campo = campo("", "Chave do Gemini", 1)
                 campo.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-                addView(campo)
-                addView(
-                    pilula("Guardar a chave", forte = true).apply {
-                        setOnClickListener {
-                            if (campo.text.isNotBlank()) config.guardarChave("gemini", campo.text.toString())
-                            refazer()
-                        }
-                    },
-                    embaixo(10),
-                )
+                addView(campo, embaixo(8))
+                val guardar = pilula("Guardar a chave", forte = false)
+                guardar.setOnClickListener {
+                    if (campo.text.isNotBlank()) config.guardarChave("gemini", campo.text.toString())
+                    refazer()
+                }
+                addView(guardar, embaixo(10))
             }
-        }
-        if (!OuvinteServico.permitido(this)) {
-            val pedido = Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
-                .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, OuvinteServico.componente(this).flattenToString())
-            etapa("Falta ler as notificações", "É por elas que a mensagem chega a mim, e que a resposta vai.", true, "Permitir" to { abrir(pedido) })
-        }
-        if (Build.VERSION.SDK_INT >= 33 && !tem(Manifest.permission.POST_NOTIFICATIONS)) {
-            etapa("Falta poder avisar", "É no aviso que você vê o que o cliente falou e toca em Enviar.", true, "Permitir" to { pedir(Manifest.permission.POST_NOTIFICATIONS) })
         }
     }
 
-    private fun testar() = quadro {
-        addView(texto("Testar", 18f, forte = true))
-        addView(texto("Escreva como um cliente. Eu mostro o que responderia, e nada é enviado.", 16f, cor = Painel.CLARO), embaixo(4))
+    private fun testar() = dobra("Testar", "sem enviar nada") {
+        addView(texto("Escreva como um cliente, e eu mostro o que responderia.", 16f, cor = Painel.CLARO))
         val campo = campo("", "Vocês entregam no sábado?", 2)
         addView(campo, embaixo(10))
         addView(
@@ -252,16 +220,8 @@ class AtendenteActivity : Pagina() {
 
     private fun sozinho() {
         val e = config.escopo
-        quadro {
-            addView(texto("Responder sozinho", 18f, forte = true))
-            addView(
-                texto(
-                    "Só para quem você escolheu acima, e no horário. Eu aviso, espero 10 segundos com o botão de cancelar, e envio. Dinheiro, link e código sempre " +
-                        "perguntam. Depois de cinco respostas em uma hora para a mesma pessoa, também.",
-                    16f, cor = Painel.CLARO,
-                ),
-                embaixo(4),
-            )
+        dobra("Responder sozinho", if (!e.sozinho) "não" else if (e.de == e.ate) "o dia todo" else "das ${e.de}h às ${e.ate}h", if (e.sozinho) Tom.LIGADO else Tom.NEUTRO) {
+            addView(texto("Espero 10 segundos com o botão de cancelar. Dinheiro, link e código sempre perguntam.", 16f, cor = Painel.CLARO))
             addView(chave("Responder sozinho", e.sozinho) { sim -> mudar(config.escopo.copy(sozinho = sim)) }, embaixo(6))
             addView(texto("Das… até as… (horas de 0 a 23; iguais é o dia todo)", 16f, cor = Painel.CLARO), embaixo(8))
             fun hora(n: Int) = campo("$n", "", 1).apply { inputType = InputType.TYPE_CLASS_NUMBER }
@@ -288,16 +248,8 @@ class AtendenteActivity : Pagina() {
 
     private fun quem() {
         val e = config.escopo
-        quadro {
-            addView(texto("Quem atender", 18f, forte = true))
-            addView(
-                texto(
-                    "Só respondo a estas pessoas, e a mensagem das outras nem vai para a IA. A palavra vale para o nome salvo na sua agenda, no WhatsApp. " +
-                        "No Instagram, ponha os nomes um a um: lá quem escolhe o nome é a outra pessoa.",
-                    16f, cor = Painel.CLARO,
-                ),
-                embaixo(4),
-            )
+        dobra("Quem atender", listOfNotNull(e.palavra.takeIf { it.isNotBlank() }?.let { "“$it”" }, e.contatos.size.takeIf { it > 0 }?.let { "$it na lista" }).joinToString(" e ").ifEmpty { "qualquer um" }) {
+            addView(texto("Só estas pessoas. No Instagram, a palavra não vale: ponha os nomes.", 16f, cor = Painel.CLARO))
             addView(texto("Quem tem esta palavra no nome", 16f, cor = Painel.CLARO), embaixo(8))
             val palavra = campo(e.palavra, "O nome da empresa, por exemplo", 1)
             addView(palavra, embaixo(4))
@@ -321,18 +273,10 @@ class AtendenteActivity : Pagina() {
 
     private fun pedido() {
         val e = config.escopo
-        quadro {
-            addView(texto("Pedido que começa uma rotina", 18f, forte = true))
-            addView(
-                texto(
-                    "O cliente pede, eu pergunto quantos, e com o número começo a rotina que você ensinou. Dele, só o nome e a quantidade entram nela. Acima do " +
-                        "máximo, ou no segundo pedido do dia da mesma pessoa, pergunto a você. A rotina precisa da tela desbloqueada.",
-                    16f, cor = Painel.CLARO,
-                ),
-                embaixo(4),
-            )
+        dobra("Pedido que começa uma rotina", if (e.pedido.pronto) e.pedido.rotina else "nenhum") {
+            addView(texto("O cliente pede, eu pergunto quantos e começo a rotina. Acima do máximo, pergunto a você.", 16f, cor = Painel.CLARO))
             val rotinas = config.rotinas.map { it.nome }
-            if (rotinas.isEmpty()) return@quadro addView(texto("Você ainda não ensinou nenhuma rotina.", 16f), embaixo(8))
+            if (rotinas.isEmpty()) return@dobra addView(texto("Você ainda não ensinou nenhuma rotina.", 16f), embaixo(8))
             addView(texto("O que o cliente pede", 16f, cor = Painel.CLARO), embaixo(8))
             val assunto = campo(e.pedido.assunto, "Caixa emprestada, engradado", 1)
             addView(assunto, embaixo(4))
@@ -371,15 +315,6 @@ class AtendenteActivity : Pagina() {
         refazer()
     }
 
-    private fun chave(nome: String, ligada: Boolean, faz: (Boolean) -> Unit) = Switch(this).apply {
-        text = nome
-        isChecked = ligada
-        setTextColor(Color.WHITE)
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
-        minHeight = dp(48)
-        setOnCheckedChangeListener { _, sim -> faz(sim) }
-    }
-
     private fun campo(valor: String, exemplo: String, linhas: Int) = EditText(this).apply {
         setText(valor)
         hint = exemplo
@@ -389,5 +324,15 @@ class AtendenteActivity : Pagina() {
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or if (linhas > 1) InputType.TYPE_TEXT_FLAG_MULTI_LINE else 0
         minLines = linhas
         gravity = android.view.Gravity.TOP
+    }
+
+    companion object {
+        const val CONTAR = "CONTAR"
+        const val ATENDER = "ATENDER"
+        const val RECADO = "RECADO"
+        private const val SEM_IA = "Falta quem pensa"
+        private const val CONTAR_MAIS = "Responda “sim”, “não”, “pode enviar”, “os dois” ou peça outra coisa. Só falo com a tela acesa e desbloqueada. Bloqueado, fica um aviso com os " +
+            "botões.\n\nQuem o atendente já atende fica com ele. Grupos, bancos e códigos ficam de fora.\n\nA mensagem, os seus aplicativos, rotinas, " +
+            "preferências e últimas escolhas vão para a IA. As escolhas ficam guardadas só neste celular."
     }
 }

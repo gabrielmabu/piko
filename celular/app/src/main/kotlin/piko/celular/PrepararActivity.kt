@@ -17,7 +17,7 @@ class PrepararActivity : Pagina() {
     private val config by lazy { Config(this) }
 
     override fun montar() {
-        lista.addView(texto("Preparar o celular", 24f, forte = true))
+        cabeca("Preparar o celular")
         val opcoes = Settings.Global.DEVELOPMENT_SETTINGS_ENABLED
         when (oQueFalta(Volta.sozinha(this), PikoServico.vivo != null, ajuste(opcoes), ajuste(Settings.Global.ADB_ENABLED), PareadorServico.xiaomi(), config.semLiberacao)) {
             Falta.OPCOES -> abrirOpcoes()

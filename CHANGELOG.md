@@ -1,5 +1,13 @@
 # Novidades
 
+## Piko para celular 0.7.0
+
+- **Telas curtas.** A primeira tela mostra uma linha por assunto, com o estado ao lado: “ligado”, “desligado” ou o que falta.
+- **Um assunto por tela.** **Me contar o que chega**, **Atendente** e **Recado de ausência** agora são separados.
+- **O que falta aparece um por vez**, no alto, com um botão só.
+- **Ligar o Claude virou passo a passo,** um por tela. Se você sair no meio, ele volta para o passo em que parou.
+- **As explicações compridas** ficam em **Saiba mais**. Nenhuma função saiu, e o que você já configurou continua igual.
+
 ## Piko para celular 0.6.3
 
 - **Conta o que chegou e oferece o próximo passo.** Chega mensagem no WhatsApp ou no Instagram, e o Piko diz o que a pessoa falou e

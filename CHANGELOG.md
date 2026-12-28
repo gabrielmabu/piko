@@ -4,6 +4,7 @@
 
 - **O Claude cria e corrige as suas rotinas, e você só aprova.** Peça na conversa com ele: “corrige a minha rotina”, ou “cria uma rotina para isso”. O texto novo vai direto para o Piko, que mostra os passos inteiros e só guarda com o seu toque.
 - **Não gostou da correção?** Em “Rotinas que você ensinou”, toque em “Voltar como era”.
+- **Mensagem agendada que não ia:** se a conversa da pessoa já estava aberta, o Piko podia desistir antes de o texto aparecer. Agora ele espera.
 - Desligue e ligue o conector do Piko no Claude uma vez, para ele conhecer essa função.
 
 ## Piko para celular 0.7.6

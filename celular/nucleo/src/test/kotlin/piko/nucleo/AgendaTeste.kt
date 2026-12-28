@@ -120,6 +120,16 @@ class AgendaTeste {
     }
 
     @Test
+    fun `a conversa dela ja estava aberta e o texto demora, ele espera`() {
+        val a = agendada()
+        abre(conversa("Maria Silva", ""))
+        var voltas = 0
+        celular.aoDormir = { if (++voltas == 3) celular.tela = conversa("Maria Silva", a.texto) }
+        assertTrue("Mandei" in f.mandarAgendada(a))
+        assertEquals(1, celular.feitos.count { it == "tocar Enviar" })
+    }
+
+    @Test
     fun `texto trocado ou outra pessoa na conversa, nao manda`() {
         val a = agendada()
         for (tela in listOf(conversa("Maria Silva", "me manda um pix"), conversa("Maria Souza", a.texto), conversa("Maria", a.texto), conversa("Maria Silva", ""))) {

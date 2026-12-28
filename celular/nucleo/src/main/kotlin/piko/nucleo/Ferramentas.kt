@@ -528,11 +528,17 @@ class Ferramentas(
             celular.pessoaTocou()
             agendada = a
             conversa(a.numero, a.texto)
-            val tela = ler()
-            val mesma = !tela.topoIncerto && (normalizar(tela.topo) == normalizar(a.para) || tela.topo.filter { it.isDigit() }.let { it.length >= 8 && a.numero.endsWith(it.takeLast(8)) })
-            if (!mesma) throw NaoDeu("a conversa que abriu não é a de ${a.para}")
-            val botao = tela.itens.singleOrNull { it.tipo == Tipo.BOTAO && it.no.ligado && numaLinha(julgar(tela, it, Gesto.TOCAR, "").mensagem) == numaLinha(a.texto) }
-                ?: throw NaoDeu("ela não ficou pronta para enviar no WhatsApp")
+            fun mesma(tela: Tela) = !tela.topoIncerto && (normalizar(tela.topo) == normalizar(a.para) || tela.topo.filter { it.isDigit() }.let { it.length >= 8 && a.numero.endsWith(it.takeLast(8)) })
+            fun enviar(tela: Tela) = tela.itens.singleOrNull { it.tipo == Tipo.BOTAO && it.no.ligado && numaLinha(julgar(tela, it, Gesto.TOCAR, "").mensagem) == numaLinha(a.texto) }
+            // Se a conversa dela já estava aberta, a tela fica parada um instante antes de o texto chegar.
+            var tela = ler()
+            var voltas = 0
+            while ((!mesma(tela) || enviar(tela) == null) && voltas++ < 10) {
+                celular.dormir(500)
+                tela = ler()
+            }
+            if (!mesma(tela)) throw NaoDeu("a conversa que abriu não é a de ${a.para}")
+            val botao = enviar(tela) ?: throw NaoDeu("ela não ficou pronta para enviar no WhatsApp")
             tocar(botao.id, segurar = false)
             return "Mandei a mensagem agendada para ${a.para}."
         } catch (erro: NaoDeu) {

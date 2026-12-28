@@ -728,6 +728,14 @@ class FerramentasTeste {
     }
 
     @Test
+    fun `quem nao esta na agenda se procura no WhatsApp`() {
+        val f = ferramentas("manda mensagem pro Pedro")
+        comMaria()
+        val erro = f.chamar("procurar_contato", """{"nome":"Pedro Exemplo"}""").erroDito
+        assertTrue("não achei “Pedro Exemplo”" in erro && "pesquise o nome lá" in erro, erro)
+    }
+
+    @Test
     fun `sem acesso aos contatos, explica`() {
         val f = ferramentas("manda mensagem pra Maria")
         celular.agenda = null

@@ -1345,7 +1345,10 @@ class Ferramentas(
             "a pessoa não me deu acesso aos contatos. Procure o nome dentro do aplicativo, ou peça para ela liberar abrindo o Piko",
         )
         val achados = acharContatos(nome, agenda)
-        if (achados.isEmpty()) throw NaoDeu("não achei “$nome” nos contatos")
+        if (achados.isEmpty()) throw NaoDeu(
+            "não achei “$nome” nos contatos do celular, mas a conversa pode existir. Para mensagem, abra o aplicativo, como o WhatsApp, e " +
+                "pesquise o nome lá. Só siga se aparecer a pessoa certa: na dúvida entre duas, pergunte",
+        )
         putJsonArray("contatos") {
             for (contato in achados.take(8)) {
                 val codigo = contatos.entries.firstOrNull { it.value.telefone == contato.telefone }?.key

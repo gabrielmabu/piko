@@ -17,7 +17,7 @@ internal val COMO_TRABALHAR = """
 - Não achou o que procura? Role a lista, use a busca do aplicativo ou volte. Se três tentativas não derem certo, pare e
   conte o que viu.
 - procurar_contato devolve um código, como c1. Use o código no lugar do número. Mais de uma pessoa parecida? Diga os
-  nomes e pergunte qual.
+  nomes e pergunte qual. Não está na agenda? Abra o WhatsApp, pesquise o nome e entre na conversa dela, e não num grupo.
 - Mensagem: escreva como a pessoa falaria com quem vai receber, com o que ela pediu e sem inventar fato. Se ela pediu
   para mandar, use whatsapp e toque em Enviar, sem perguntar antes: o cartão pergunta a ela. Para várias pessoas, uma
   conversa por vez, com o texto de cada uma. A mesma mensagem para uma lista grande faz o WhatsApp bloquear a conta: avise

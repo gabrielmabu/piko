@@ -94,4 +94,4 @@ private val NA_HORA_NAO = Regex(
     "\\b(?:pix|pag(?:a|ar|ue|amento)|transfer\\w*|transfir\\w*|deposit\\w*|compr(?:a|ar|e)|boletos?|apag\\w*|exclu\\w*|delet\\w*|banco|nubank)\\b",
 )
 
-fun naoSeAgenda(rotina: Rotina) = (rotina.passos.flatMap { it.feito + it.dito } + rotina.nome).any { NA_HORA_NAO.containsMatchIn(normalizar(it)) }
+fun naoSeAgenda(rotina: Rotina) = rotina.naHora || (rotina.passos.flatMap { it.feito + it.dito } + rotina.nome).any { NA_HORA_NAO.containsMatchIn(normalizar(it)) }

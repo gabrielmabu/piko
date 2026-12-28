@@ -375,4 +375,69 @@ class EnsinoTeste {
         pedir("tocar", """{"alvo":"Enviar","segurar":false}""")
         assertTrue(pessoa.cartoes.isNotEmpty())
     }
+
+    // --- a IA escreve, a pessoa decide ---
+
+    private val dona = PessoaDeMentira()
+    private val escrivao = Ferramentas(CelularDeMentira(foto("Tela inicial", "com.android.launcher3")), dona, memoria)
+
+    private fun escrever(vararg passos: String, nome: String = "pedir caixa") =
+        escrivao.chamar("escrever_rotina", """{"nome":"$nome","passos":[${passos.joinToString(",") { "\"$it\"" }}]}""")
+
+    @Test
+    fun `rotina escrita pela IA so vale com o toque da pessoa, que le tudo`() {
+        dona.resposta = Resposta.NAO
+        assertTrue("nada mudou" in escrever("Abra o sistema.", "Toque em Enviar.").erroDito)
+        assertEquals(emptyList(), memoria.rotinas)
+        dona.resposta = Resposta.SIM
+        memoria.botoes = setOf("site\nrotina pedir caixa", "site\nrotina outra")
+        assertTrue("guardada" in escrever("1. Abra o sistema.", "2) Toque em Enviar.").feito)
+        val cartao = dona.cartoes.last()
+        assertTrue(cartao.soToque, "falar não basta: a fala pode vir de um áudio")
+        assertEquals("", cartao.sempre)
+        assertEquals(listOf("Passos" to "1. Abra o sistema.\n2. Toque em Enviar."), cartao.detalhes)
+        assertEquals(listOf("Abra o sistema.", "Toque em Enviar."), guardada("pedir caixa"))
+        assertEquals(setOf("site\nrotina outra"), memoria.botoes, "a nova não herda o que valia para outra com o mesmo nome")
+    }
+
+    @Test
+    fun `corrigir troca os passos, conta o que mais muda e guarda como era`() {
+        val velha = Rotina("pedir caixa", listOf(Passo("abre o sistema", listOf("abri o Chrome")), Passo("a quantidade é 5")))
+        memoria.rotinas = listOf(velha, Rotina("outra", listOf(Passo("abre"))))
+        memoria.escopo = Escopo(pedido = PedidoDoCliente("caixa", "pedir caixa", 10))
+        memoria.botoes = setOf("site\nrotina pedir caixa")
+        assertTrue("corrigida" in escrever("abre o sistema", "Use a quantidade que eu disser.", nome = "Pedir caixa").feito)
+        val lido = dona.cartoes.last().detalhes.toMap()
+        assertEquals("atendente", lido["Muda também em"])
+        assertTrue("continuam" in lido.getValue("Sem perguntar"))
+        val nova = lerRotinas(escreverRotinas(memoria.rotinas)).first()
+        assertEquals(listOf("pedir caixa", "outra"), memoria.rotinas.map { it.nome })
+        assertEquals(listOf("abri o Chrome"), nova.passos[0].feito, "o passo que não mudou fica com o rastro")
+        assertEquals("a quantidade é 5", nova.antes[1].dito)
+        assertEquals("a quantidade é 5", nova.comoEra().passos[1].dito)
+        assertEquals("Use a quantidade que eu disser.", nova.comoEra().comoEra().passos[1].dito)
+        assertFalse(naoSeAgenda(nova))
+    }
+
+    @Test
+    fun `mudar as palavras nao faz uma rotina de dinheiro comecar sozinha`() {
+        memoria.rotinas = listOf(Rotina("mandar a mesada", listOf(Passo("abre", listOf("abri o banco")), Passo("manda para a Ana"))))
+        escrever("Mande o de sempre para a Ana.", nome = "mandar a mesada")
+        escrever("Mande o de sempre.", nome = "mandar a mesada")
+        assertTrue(naoSeAgenda(lerRotinas(escreverRotinas(memoria.rotinas)).single()))
+        assertTrue(naoSeAgenda(memoria.rotinas.single().comoEra()))
+    }
+
+    @Test
+    fun `recusa a rotina que nao serve antes de mostrar o cartao`() {
+        memoria.rotinas = listOf(Rotina("pedir caixa", listOf(Passo("abre o sistema"))))
+        for (saida in listOf(
+            escrever(), escrever(" "), escrever("a senha é 1234"), escrever("a".repeat(301)), escrever(*Array(41) { "passo $it" }),
+            escrever("abre o sistema"), escrever("abre", nome = "."),
+        )) assertTrue(saida.erro)
+        escrivao.ensinar("aula")
+        assertTrue("ensinando" in escrever("abre").erroDito)
+        assertEquals(emptyList(), dona.cartoes)
+        assertEquals(listOf("abre o sistema"), guardada("pedir caixa"))
+    }
 }

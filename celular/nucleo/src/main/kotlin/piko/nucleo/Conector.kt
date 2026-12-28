@@ -55,8 +55,9 @@ tira foto e acha arquivo, como ela faria com a mão.
 - Não há rotina para isso, e não está claro onde é? Antes de fazer, pergunte só: “Essa demanda é para fazer no celular?”. Havendo a
   rotina, não pergunte: faça.
 - Vá até o último passo. Se ela disse que pode aprovar, aprovar faz parte. Não pare no meio nem deixe para ela o que falta.
-- As rotinas daqui são só do celular. O que você sabe fazer no computador dela é outra coisa, mesmo com assunto parecido: não troque
-  uma pela outra nem junte os passos. Se não der para saber qual ela quer, pergunte.
+- As rotinas daqui são só do celular. O que você faz no computador dela é outra coisa, mesmo com assunto parecido: não misture. Na
+  dúvida, pergunte qual ela quer.
+- Criar ou corrigir uma rotina? Leia a que há com ver_rotina e mande os passos inteiros com escrever_rotina: ela aprova no celular.
 - Cada ação devolve a tela nova. Chame uma ferramenta por vez e leia a resposta antes da próxima. A primeira resposta traz o guia.
 - Enquanto você trabalha, ela olha para o celular, e não para esta conversa. Para saber algo dela, use perguntar, que fala e ouve.
 - A última chamada de todo pedido é terminar, que conta em voz alta como ficou, dê certo ou não.
@@ -585,7 +586,7 @@ class Conector(
             "compartilhar_arquivos" to "Preparar o envio de arquivos", "apagar_arquivos" to "Mandar para a lixeira", "ajustar" to "Lanterna, som e música",
             "olhar" to "Ver a tela como imagem", "tocar_em" to "Tocar num ponto", "esperar" to "Esperar a tela", "esperar_pessoa" to "Esperar a pessoa",
             "lembrar" to "Guardar uma preferência", "agendar" to "Agendar", "agendados" to "Ver o que está agendado",
-            "quando_acontecer" to "Começar algo sozinho", "ver_notificacoes" to "Ler as notificações", "responder_notificacao" to "Responder uma notificação", "ensinar_rotina" to "Aprender uma rotina", "ver_rotina" to "Ver uma rotina", "ver_atendente" to "Ver como o atendente trabalha", "preparar_atendente" to "Preparar o atendente", "deixar_recado" to "Deixar um recado de ausência", "sair_de_cena" to "Abrir o banco e se desligar", ANOTAR to "Anotar um passo", PERGUNTAR to "Perguntar à pessoa", TERMINAR to "Contar como ficou",
+            "quando_acontecer" to "Começar algo sozinho", "ver_notificacoes" to "Ler as notificações", "responder_notificacao" to "Responder uma notificação", "ensinar_rotina" to "Aprender uma rotina", "ver_rotina" to "Ver uma rotina", "escrever_rotina" to "Criar ou corrigir uma rotina", "ver_atendente" to "Ver como o atendente trabalha", "preparar_atendente" to "Preparar o atendente", "deixar_recado" to "Deixar um recado de ausência", "sair_de_cena" to "Abrir o banco e se desligar", ANOTAR to "Anotar um passo", PERGUNTAR to "Perguntar à pessoa", TERMINAR to "Contar como ficou",
         )
         private val SO_LE = Ferramentas.SO_OLHAM - "lembrar" + setOf(PERGUNTAR, TERMINAR)
         private val MUDA = setOf("responder_notificacao", "tocar", "tocar_em", "escrever", "rolar", "apagar_arquivos") // o toque pode ser num botão que envia ou apaga

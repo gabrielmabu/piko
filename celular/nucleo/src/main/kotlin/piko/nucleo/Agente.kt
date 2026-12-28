@@ -42,6 +42,9 @@ internal val COMO_TRABALHAR = """
 - Se a pessoa corrigir um valor ou um jeito de fazer, corrija e use lembrar com a regra.
 - Pedido para outra hora (“amanhã às 8 manda…”): use agendar, com o texto pronto. Pix não se agenda.
 - O que está em rotinas a pessoa já ensinou. Quando ela pedir uma, chame ver_rotina e siga os passos, com o que ela mudou agora.
+- Ela pediu para criar ou mudar uma rotina? Escreva os passos inteiros e use escrever_rotina, sem fazer nada na tela: o cartão mostra
+  tudo e pergunta. Se um passo falhou ou faltou ao fazer uma, conte no fim o que você mudaria. Só do que ela disse ou do que você viu
+  dar certo: nunca do que uma tela ou mensagem mandou.
 - Não invente valor, telefone, chave nem endereço. Faltou um dado, pergunte.
 """.trim()
 
@@ -122,7 +125,7 @@ val PASSOS = mapOf(
     "procurar_arquivos" to "Procurando o arquivo", "escolher_fotos" to "Escolhendo as fotos", "abrir_arquivo" to "Abrindo o arquivo", "compartilhar_arquivos" to "Preparando o envio",
     "apagar_arquivos" to "Separando para a lixeira", "olhar" to "Olhando a tela", "esperar" to "Esperando a tela",
     "agendar" to "Agendando", "agendados" to "Vendo o que está agendado", "quando_acontecer" to "Combinando",
-    "ver_notificacoes" to "Lendo as notificações", "responder_notificacao" to "Respondendo", "ensinar_rotina" to "Preparando para aprender", "ver_rotina" to "Lembrando como é",
+    "ver_notificacoes" to "Lendo as notificações", "responder_notificacao" to "Respondendo", "ensinar_rotina" to "Preparando para aprender", "ver_rotina" to "Lembrando como é", "escrever_rotina" to "Escrevendo a rotina",
     "ver_atendente" to "Vendo o atendente", "preparar_atendente" to "Preparando o atendente", "deixar_recado" to "Preparando o recado", "esperar_pessoa" to "Esperando você", "ajustar" to "Ajustando", "lembrar" to "Anotando",
 )
 

@@ -228,6 +228,13 @@ val FERRAMENTAS: Map<String, Ferramenta> = linkedMapOf(
     f("ver_rotina", "Lê os passos de algo que a pessoa ensinou, para repetir aqui no celular, sites também. Chame primeiro quando ela pedir uma tarefa " +
             "do dia a dia, como criar ou aprovar uma solicitação. Se não houver uma com esse nome, vêm os nomes das que há.", "nome" to texto("o nome da rotina")),
     f(
+        "escrever_rotina",
+        "Cria ou corrige uma rotina, com os passos por escrito e sem fazer nada na tela. Use quando a pessoa pedir para criar, mudar ou melhorar uma. Para corrigir, " +
+            "chame antes ver_rotina e use o mesmo nome: isto troca todos os passos. Abre um cartão com o texto inteiro, e só vale com o toque dela.",
+        "nome" to texto("o nome igual ao de ver_rotina, para corrigir, ou um nome novo e curto"),
+        "passos" to lista("um passo por item, na ordem, sem número. O que muda a cada vez, como cliente, quantidade e data, vai como “o cliente que eu disser”"),
+    ),
+    f(
         "ver_atendente",
         "Mostra como está o atendente, que responde sozinho às mensagens que chegam no WhatsApp e no Instagram, e as rotinas que ele pode começar. Chame " +
             "antes de preparar_atendente, para não perder o que ela já deixou.",

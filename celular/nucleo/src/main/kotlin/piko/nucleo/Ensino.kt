@@ -13,31 +13,39 @@ import kotlinx.serialization.json.putJsonArray
 /** O que a pessoa disse, e o rastro curto do que foi feito. Quem anota é o código, e não a IA. */
 class Passo(val dito: String, val feito: List<String> = emptyList())
 
-/** Algo que a pessoa ensinou, passo a passo, e pode pedir de novo pelo nome. */
-class Rotina(val nome: String, val passos: List<Passo>)
+/**
+ * Algo que a pessoa ensinou, passo a passo, e pode pedir de novo pelo nome. `antes` é como ela era até a última correção escrita pela IA.
+ * `naHora`: já mexeu com dinheiro ou apagou algo, e reescrever os passos com outras palavras não muda isso.
+ */
+class Rotina(val nome: String, val passos: List<Passo>, val antes: List<Passo> = emptyList(), val naHora: Boolean = false) {
+    fun comoEra() = Rotina(nome, antes, passos, naHora || naoSeAgenda(this))
+}
 
-private const val MAX_ROTINAS = 40
+internal const val MAX_ROTINAS = 40
+private const val MAX_PASSOS = 40
+private const val MAX_PASSO = 300
 private const val MAX_FEITO = 12
 private const val PARADO = 600_000L
 
 fun escreverRotinas(rotinas: List<Rotina>): String = buildJsonArray {
     for (rotina in rotinas) addJsonObject {
         put("nome", rotina.nome)
-        putJsonArray("passos") {
-            for (passo in rotina.passos) addJsonObject {
+        for ((campo, passos) in listOf("passos" to rotina.passos, "antes" to rotina.antes)) putJsonArray(campo) {
+            for (passo in passos) addJsonObject {
                 put("dito", passo.dito)
                 putJsonArray("feito") { passo.feito.forEach { add(it) } }
             }
         }
+        if (rotina.naHora) put("na_hora", true)
     }
 }.toString()
 
 fun lerRotinas(texto: String): List<Rotina> = try {
     (Json.parseToJsonElement(texto) as? JsonArray).orEmpty().filterIsInstance<JsonObject>().map { lida ->
         fun escrito(de: JsonObject, campo: String) = (de[campo] as? JsonPrimitive)?.content.orEmpty()
-        val passos = (lida["passos"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
+        fun passos(campo: String) = (lida[campo] as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
             .map { p -> Passo(escrito(p, "dito"), (p["feito"] as? JsonArray).orEmpty().map { (it as JsonPrimitive).content }) }
-        Rotina(escrito(lida, "nome"), passos)
+        Rotina(escrito(lida, "nome"), passos("passos"), passos("antes"), escrito(lida, "na_hora") == "true")
     }
 } catch (_: IllegalArgumentException) {
     emptyList()
@@ -47,6 +55,28 @@ fun lerRotinas(texto: String): List<Rotina> = try {
 fun acharRotina(nome: String, rotinas: List<Rotina>): Rotina? {
     val procurado = normalizar(nome)
     return rotinas.firstOrNull { normalizar(it.nome) == procurado } ?: rotinas.filter { contem(nome, it.nome) || contem(it.nome, nome) }.singleOrNull()
+}
+
+/** A rotina que a IA escreveu, nova ou no lugar de `antiga`. Passo que não mudou fica com o rastro. Reclama do que não serve. */
+fun rotinaEscrita(nome: String, linhas: List<String>, antiga: Rotina?): Rotina {
+    val passos = linhas.map { numaLinha(it).replace(Regex("^\\d{1,2}[.)]\\s+"), "") }.filter { it.isNotEmpty() }
+    if (passos.isEmpty()) throw NaoDeu("escreva os passos")
+    if (passos.size > MAX_PASSOS) throw NaoDeu("são passos demais. Junte até ficar com $MAX_PASSOS")
+    passos.firstOrNull { it.length > MAX_PASSO }?.let { throw NaoDeu("o passo “${cortar(it, 40)}” passou de $MAX_PASSO letras. Divida em dois") }
+    if (passos.any { NAO_SE_GUARDA.containsMatchIn(normalizar(it)) }) throw NaoDeu("não guardo senha, documento nem cartão numa rotina. Escreva que essa parte é com a pessoa")
+    if (antiga != null && passos == antiga.passos.map { it.dito }) throw NaoDeu("a rotina já é assim")
+    val rastro = antiga?.passos.orEmpty().associate { it.dito to it.feito }
+    return Rotina(antiga?.nome ?: nome, passos.map { Passo(it, rastro[it].orEmpty()) }, antiga?.passos.orEmpty(), antiga?.let(::naoSeAgenda) ?: false)
+}
+
+/** O cartão que a pessoa lê antes de a rotina valer. Vai o texto inteiro. `usos`: onde a de antes já começa sem ela pedir. */
+fun cartaoDaRotina(r: Rotina, usos: List<String>, liberada: Boolean): Cartao {
+    val corrige = r.antes.isNotEmpty()
+    val detalhes = mutableListOf("Passos" to r.passos.withIndex().joinToString("\n") { (n, passo) -> "${n + 1}. ${passo.dito}" })
+    if (usos.isNotEmpty()) detalhes += "Muda também em" to usos.joinToString(", ")
+    if (liberada) detalhes += "Sem perguntar" to "os botões que você já liberou nesta rotina continuam assim"
+    if (corrige) detalhes += "Se não gostar" to "a de antes fica guardada, em Rotinas que você ensinou"
+    return Cartao(if (corrige) "Corrigir “${r.nome}”?" else "Guardar a rotina “${r.nome}”?", detalhes, soToque = true, sim = if (corrige) "Corrigir" else "Guardar")
 }
 
 /**

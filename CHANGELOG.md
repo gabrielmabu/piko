@@ -1,5 +1,11 @@
 # Novidades
 
+## Piko para celular 0.7.7
+
+- **O Claude cria e corrige as suas rotinas, e você só aprova.** Peça na conversa com ele: “corrige a minha rotina”, ou “cria uma rotina para isso”. O texto novo vai direto para o Piko, que mostra os passos inteiros e só guarda com o seu toque.
+- **Não gostou da correção?** Em “Rotinas que você ensinou”, toque em “Voltar como era”.
+- Desligue e ligue o conector do Piko no Claude uma vez, para ele conhecer essa função.
+
 ## Piko para celular 0.7.6
 
 - **Pesquisar nas avaliações do Maps não pergunta mais se pode enviar.** O campo que abre ali não tem nome, e o Piko não sabia que era de pesquisa. Agora ele se guia pelo botão “Pesquisar” que tocou logo antes.

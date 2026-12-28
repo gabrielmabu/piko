@@ -191,6 +191,15 @@ Ele ainda pergunta quando há dinheiro na tela, quando o mesmo formulário vai d
 minutos e quando não dá para saber em que página está. Apagar, publicar, aceitar termos e dar permissão nunca vão sozinhos.
 Para desfazer, na tela do Piko, **O que guardei > Voltar a perguntar isto**.
 
+### Rotina escrita pelo Claude
+
+Pela conversa com o Claude, peça para criar ou corrigir uma rotina. Ele lê a que existe, escreve os passos e manda para o Piko, que
+mostra o texto inteiro num cartão. Só vale com o seu toque, com o celular desbloqueado. A de antes fica guardada: **O que guardei >
+Rotinas que você ensinou > Voltar como era**.
+
+A correção não libera nada: enviar, aprovar, pagar e apagar seguem as mesmas regras. Os botões que você já tinha liberado naquela
+rotina continuam liberados, e o cartão avisa. O Claude também tem as travas dele, e pode parar num passo mesmo com a rotina certa.
+
 ### Me contar o que chega
 
 Na tela do Piko, **Me contar o que chega**. Escolha as pessoas, uma palavra do nome delas na agenda, ou todas. Quando uma

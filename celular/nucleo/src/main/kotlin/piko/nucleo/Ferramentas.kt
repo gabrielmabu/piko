@@ -269,10 +269,41 @@ class Ferramentas(
         aoEnsinar()
     }
 
-    fun ensinar(nome: String): String {
+    private fun nomeDeRotina(nome: String): String {
         val limpo = cortar(numaLinha(nome).trim('“', '”', '"', '.'), 60)
         if (normalizar(limpo).isEmpty()) throw NaoDeu("diga o nome da rotina")
         if (NAO_SE_GUARDA.containsMatchIn(normalizar(limpo))) throw NaoDeu("o nome da rotina não pode ter senha, documento nem cartão")
+        return limpo
+    }
+
+    /** A IA escreve a rotina, e ela só vale com o toque da pessoa num cartão que mostra o texto inteiro. */
+    private fun escreverRotina(nome: String, passos: List<String>): String {
+        if (ensino != null) throw NaoDeu("a pessoa está ensinando uma rotina agora. Espere ela dizer “pronto”")
+        val limpo = nomeDeRotina(nome)
+        val antiga = memoria.rotinas.firstOrNull { normalizar(it.nome) == normalizar(limpo) }
+        if (antiga == null && memoria.rotinas.size >= MAX_ROTINAS) throw NaoDeu("já são $MAX_ROTINAS rotinas. Peça para a pessoa esquecer uma, na tela do Piko")
+        val nova = rotinaEscrita(limpo, passos, antiga)
+        val fim = "\n$DA_ROTINA${normalizar(nova.nome)}"
+        val usos = listOfNotNull(
+            "atendente".takeIf { memoria.escopo.pedido.rotina == nova.nome },
+            "agendados".takeIf { memoria.agendados.any { it.tipo == Agendado.Tipo.ROTINA && it.texto == nova.nome } },
+            "o que começa sozinho".takeIf { memoria.gatilhos.any { !it.avisa && it.faz == nova.nome } },
+        )
+        if (pessoa.autorizar(cartaoDaRotina(nova, usos, antiga != null && memoria.botoes.any { it.endsWith(fim) })) == Resposta.NAO) {
+            throw NaoDeu("a pessoa não tocou em sim, e nada mudou. Pergunte o que ela quer diferente")
+        }
+        celular.pessoaTocou()
+        // Uma rotina nova não herda os botões de outra que teve este nome e ela já esqueceu.
+        if (antiga == null) memoria.botoes = memoria.botoes.filterNot { it.endsWith(fim) }.toSet()
+        memoria.rotinas = if (antiga == null) memoria.rotinas + nova else memoria.rotinas.map { if (it.nome == antiga.nome) nova else it }
+        seguindo = null
+        agiu = true
+        concluiu = true
+        return if (antiga == null) "a rotina “${nova.nome}” está guardada, e já pode ser pedida pelo nome" else "a rotina “${nova.nome}” está corrigida, e já vale. Para desfazer, é em Rotinas que você ensinou, na tela do Piko"
+    }
+
+    fun ensinar(nome: String): String {
+        val limpo = nomeDeRotina(nome)
         ensino?.acabar()
         ensino = Ensino(limpo, memoria, relogio)
         aoEnsinar()
@@ -608,6 +639,7 @@ class Ferramentas(
             "lembrar" -> put("feito", lembrar(d.texto("nota")))
             "ensinar_rotina" -> put("feito", ensinar(d.texto("nome")))
             "ver_rotina" -> verRotina(d.texto("nome"))
+            "escrever_rotina" -> put("feito", escreverRotina(d.texto("nome"), d.lista("passos")))
             "agendar" -> put("feito", agendar(d.texto("quando"), d.texto("contato"), d.texto("mensagem"), d.texto("rotina"), d.texto("aviso")))
             "agendados" -> verAgendados(d.texto("cancelar"))
             "quando_acontecer" -> put("feito", quandoAcontecer(d.texto("evento"), d.texto("app"), d.texto("de"), d.texto("lugar"), d.texto("rotina"), d.texto("aviso")))
@@ -1684,7 +1716,7 @@ class Ferramentas(
         /** Janelas do Android que aparecem entre o aplicativo que pediu a foto e as fotos. */
         private val ENTRE_OS_DOIS = Regex("photopicker|providers\\.media|documentsui|intentresolver|permissioncontroller|systemui|inputmethod|^android$")
         val SO_OLHAM = setOf("ver_tela", "olhar", "procurar_contato", "procurar_arquivos", "esperar", "esperar_pessoa", "lembrar", "ver_rotina", "ler_lista", "ver_notificacoes", "ver_atendente")
-        private val DA_AULA = setOf("ensinar_rotina", "ver_rotina")
-        private val SEM_TELA = setOf("ver_atendente", "preparar_atendente", "deixar_recado", "ler_lista", "ver_notificacoes", "responder_notificacao", "quando_acontecer", "procurar_contato", "procurar_arquivos", "apagar_arquivos", "ajustar", "olhar", "lembrar", "sair_de_cena", "ensinar_rotina", "ver_rotina", "agendar", "agendados")
+        private val DA_AULA = setOf("ensinar_rotina", "ver_rotina", "escrever_rotina")
+        private val SEM_TELA = setOf("ver_atendente", "preparar_atendente", "deixar_recado", "ler_lista", "ver_notificacoes", "responder_notificacao", "quando_acontecer", "procurar_contato", "procurar_arquivos", "apagar_arquivos", "ajustar", "olhar", "lembrar", "sair_de_cena", "ensinar_rotina", "ver_rotina", "escrever_rotina", "agendar", "agendados")
     }
 }

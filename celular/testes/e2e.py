@@ -1891,6 +1891,26 @@ def ensinar(pessoa):
     pessoa.recusar(cartao)
     pessoa.terminar()
     conferir("repete pelo nome, com os passos dela", lidas and "clica no João Teste" in lidas[0])
+
+    with ClaudeDoPlano() as claude:
+        novos = ["Abra o Mensageiro Fictício.", "Toque na conversa que eu disser."]
+        volta = claude.usando("escrever_rotina", nome="fazer o oi", passos=novos)
+        cartao = pessoa.cartao()
+        fotografar("ensinar-corrigir")
+        escrito = "1. Abra o Mensageiro Fictício.\n2. Toque na conversa que eu disser."
+        conferir("a correção do Claude mostra o texto inteiro", cartao and cartao["detalhes"].get("Passos") == escrito)
+        pessoa.aprovar(cartao)
+        conferir("e vale com o toque dela", "está corrigida" in volta.result(60))
+        conferir("a rotina mudou", "que eu disser" in claude.usar("ver_rotina", nome="fazer o oi"))
+        claude.usar("terminar", fala="Corrigi a rotina.")
+        toque(botao_da_pagina(pessoa, "Fazer o oi", "ROTINAS"))
+        time.sleep(1)
+        onde = achar_na_pagina(pessoa, "Voltar como era")
+        fotografar("ensinar-corrigida")
+        toque(onde)
+        time.sleep(1)
+        conferir("e volta como era", "clica no João Teste" in claude.usar("ver_rotina", nome="fazer o oi"))
+        claude.usar("terminar", fala="Voltou como era.")
     toque(botao_da_pagina(pessoa, "Fazer o oi", "ROTINAS"))
     time.sleep(1)
     onde = achar_na_pagina(pessoa, "Esquecer")

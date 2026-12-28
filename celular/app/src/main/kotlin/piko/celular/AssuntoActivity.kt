@@ -440,10 +440,16 @@ class AssuntoActivity : Pagina() {
     private fun ensinadas() {
         cabeca("Rotinas que você ensinou")
         val rotinas = config.rotinas
-        if (rotinas.isEmpty()) return etapa("Nada ainda", "Diga “vou te ensinar a mandar o bom dia” e fale um passo por vez. Depois, é só pedir pelo nome.", false)
+        if (rotinas.isEmpty()) return etapa("Nada ainda", "Diga “vou te ensinar a mandar o bom dia” e fale um passo por vez. Depois, é só pedir pelo nome. Ou peça ao Claude para escrever uma: ela chega aqui, e você aprova.", false)
         rotinas.asReversed().forEach { rotina ->
             dobra(rotina.nome.replaceFirstChar { it.uppercase() }, if (rotina.passos.size == 1) "1 passo" else "${rotina.passos.size} passos") {
                 addView(texto(rotina.passos.withIndex().joinToString("\n") { (n, passo) -> "${n + 1}. ${passo.dito}" }, 16f, cor = Painel.CLARO))
+                if (rotina.antes.isNotEmpty()) addView(
+                    pilula("Voltar como era", forte = false).apply {
+                        setOnClickListener { config.rotinas = config.rotinas.map { if (it.nome == rotina.nome) it.comoEra() else it }; refazer() }
+                    },
+                    embaixo(12),
+                )
                 addView(pilula("Esquecer", forte = false).apply { setOnClickListener { config.rotinas = config.rotinas.filter { it.nome != rotina.nome }; refazer() } }, embaixo(12))
             }
         }

@@ -5,6 +5,7 @@
 - **O Piko manda link do Google Maps sem perguntar,** nos aplicativos em que você já deixou as mensagens irem direto. Outros links continuam perguntando.
 - **Dá para liberar os aplicativos antes,** em “O que guardei”, “Liberar aplicativos”. Assim, nem a primeira vez para no meio.
 - **Quem não está na agenda, ele procura no próprio WhatsApp,** em vez de parar.
+- **Número salvo com 0 e código de operadora** (como 0 21 e o DDD) agora abre a conversa certa.
 - **Dá para trocar a voz do Piko,** em “Voz e boneco”: toque numa voz para ouvir e escolher. São as do próprio Android, de graça.
 
 ## Piko para celular 0.7.2

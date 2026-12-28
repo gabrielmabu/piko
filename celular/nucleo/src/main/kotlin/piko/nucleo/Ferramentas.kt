@@ -83,7 +83,10 @@ private const val CONTINUA = "a mensagem continua escrita no campo: ela não foi
 
 /** Número no formato do WhatsApp. Sem código de país, assume o Brasil. */
 fun telefone(bruto: String): String {
-    var n = bruto.filter { it.isDigit() }.trimStart('0')
+    val digitos = bruto.filter { it.isDigit() }
+    var n = digitos.trimStart('0')
+    // “0 21 81 …”: zero, operadora e DDD, como se discava para outro estado. Com “00”, ou 55 depois do zero, é código de país.
+    if (digitos.startsWith("0") && !digitos.startsWith("00") && !n.startsWith("55") && n.length in 12..13) n = n.drop(2)
     if (n.length in 10..11) n = "55$n"
     if (n.length !in 11..15) throw NaoDeu("“$bruto” não parece um telefone com DDD")
     return n
@@ -1373,7 +1376,7 @@ class Ferramentas(
 
     /** O número de um contato também não vai para a IA quando aparece escrito na tela. */
     private fun esconderTelefones(linha: String): String = contatos.entries.fold(linha) { texto, (codigo, contato) ->
-        val numero = semPais(contato.telefone.filter { it.isDigit() })
+        val numero = semPais(runCatching { telefone(contato.telefone) }.getOrDefault(contato.telefone.filter { it.isDigit() }))
         if (numero.length < 8) texto else texto.replace(Regex(numero.toList().joinToString("[\\s().-]{0,3}")), "{$codigo}")
     }
 

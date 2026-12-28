@@ -736,6 +736,25 @@ class FerramentasTeste {
     }
 
     @Test
+    fun `numero salvo com zero e operadora vira o numero certo`() {
+        for (salvo in listOf("0 21 11 98765-4321", "0211198765432 1", "011 98765-4321", "11987654321", "+55 11 98765-4321", "0055 11 98765-4321", "055 11 98765-4321"))
+            assertEquals("5511987654321", telefone(salvo), salvo)
+        assertEquals("551133334444", telefone("0 41 11 3333-4444"))
+        assertEquals("351912345678", telefone("00351 912 345 678"))
+        assertEquals("351912345678", telefone("+351 912 345 678"))
+        // E continua escondido da IA, do jeito que o aplicativo o mostrar.
+        val f = ferramentas("manda mensagem pra Maria")
+        comMaria()
+        celular.agenda = listOf(Contato("Maria Silva", "0211198765432 1", "celular"))
+        f.chamar("procurar_contato", """{"nome":"Maria"}""")
+        celular.tela = foto("WhatsApp", "com.whatsapp", texto("+55 11 98765-4321"))
+        val vista = f.chamar("ver_tela", "{}").texto
+        assertFalse("98765" in vista, vista)
+        f.chamar("whatsapp", """{"contato":"c1","mensagem":"Oi"}""")
+        assertEquals("abrir conversa 5511987654321: Oi", celular.feitos.last())
+    }
+
+    @Test
     fun `sem acesso aos contatos, explica`() {
         val f = ferramentas("manda mensagem pra Maria")
         celular.agenda = null

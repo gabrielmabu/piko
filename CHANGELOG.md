@@ -1,5 +1,9 @@
 # Novidades
 
+## Piko para celular 0.7.6
+
+- **Pesquisar nas avaliações do Maps não pergunta mais se pode enviar.** O campo que abre ali não tem nome, e o Piko não sabia que era de pesquisa. Agora ele se guia pelo botão “Pesquisar” que tocou logo antes.
+
 ## Piko para celular 0.7.5
 
 - **O Piko conta o que foi falado no áudio do WhatsApp sem abrir a conversa.** Ele lê o arquivo que o WhatsApp guarda no celular: a sua tela não muda, e quem mandou não vê que foi lido. Precisa da permissão Arquivos e do Android 13 ou mais novo.

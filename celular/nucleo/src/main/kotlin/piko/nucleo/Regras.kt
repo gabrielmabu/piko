@@ -325,6 +325,17 @@ object Regras {
         return (listOf(campo.nome, campo.pista, campo.valor) + dentro.map { it.nome }).any { COMECA_BUSCA.containsMatchIn(normalizar(it)) }
     }
 
+    /** Tocar aqui abre uma pesquisa? */
+    fun abrePesquisa(tela: Tela, item: Item) =
+        !conversa(tela) && !conversa(tela.pacote) && COMECA_BUSCA.containsMatchIn(normalizar(item.nome))
+
+    /**
+     * O campo que abriu depois do toque em “Pesquisar”, quando nada nele diz o que é, como nas avaliações do Maps. Só vale se é o único da
+     * tela e está vazio: com um nome, ou com outro campo ao lado, quem responde é o cartão.
+     */
+    fun semNomeNenhum(tela: Tela, campo: Item) = !conversa(tela) && !conversa(tela.pacote) && campo.nome.isEmpty() && campo.pista.isEmpty() &&
+        campo.valor.isEmpty() && tela.itens.count { it.preenche } == 1
+
     fun ehBusca(item: Item) = BUSCA.containsMatchIn(normalizar("${item.nome} ${item.pista}"))
 
     /** O aplicativo do Claude, ou o site dele. É lá que a pessoa pede e deixa ele usar as ferramentas: por mim, ele não aprova nada. */

@@ -103,6 +103,7 @@ class Ferramentas(
     var pedido = ""
         private set
     private var buscando: Triple<String, String, String>? = null // aplicativo, campo e o que pesquisei nele
+    private var abriuBusca = "" // o aplicativo em que o último toque foi em “Pesquisar”: o campo que abre pode vir sem nome
     private var ouvi = true // o pedido passou por mim, e dá para comparar com a tela
 
     /** O que rodou de verdade neste pedido. É por aqui que se sabe se a IA está dizendo a verdade. */
@@ -180,6 +181,7 @@ class Ferramentas(
         licencas.clear()
         autorizada = null
         buscando = null
+        abriuBusca = ""
         imagem = null
         antesDasFotos = null
         celular.pessoaTocou() // o que ela fez antes de pedir não é interrupção
@@ -870,6 +872,7 @@ class Ferramentas(
 
     private fun tocar(alvo: String, segurar: Boolean): String {
         val gesto = if (segurar) Gesto.SEGURAR else Gesto.TOCAR
+        abriuBusca = ""
         val (tela, achado) = try {
             achar(alvo)
         } catch (erro: NaoEsta) {
@@ -890,6 +893,7 @@ class Ferramentas(
         val antes = ler().forma
         if (!celular.tocar(item!!.no, segurar)) throw NaoDeu("o aplicativo não aceitou o toque em “${item.nome}”")
         anotarConclusao(juizo)
+        if (!segurar && Regras.abrePesquisa(tela, item)) abriuBusca = tela.pacote
         if (achado.nome.length > 2) esperarMudar(antes)
         return "toquei em ${cortar(item.nome.ifEmpty { item.id }, 60)}"
     }
@@ -947,6 +951,7 @@ class Ferramentas(
     }
 
     private fun tocarEm(x: Double, y: Double, dito: String): String {
+        abriuBusca = ""
         val (foto, forma) = imagem ?: throw NaoDeu("use olhar antes: o ponto é da última imagem")
         val tela = ler()
         if (tela.forma != forma) throw NaoDeu("a tela mudou depois da imagem. Use olhar de novo")
@@ -1000,7 +1005,9 @@ class Ferramentas(
         semInsistir("escrever ${campo.id} $texto", tela)
         val completo = comTelefone(texto)
         conferirDestino(tela, texto)
-        val pesquisa = Regras.pesquisa(tela, campo) || buscando == Triple(tela.pacote, campo.id, campo.valor)
+        val pesquisa = Regras.pesquisa(tela, campo) || buscando == Triple(tela.pacote, campo.id, campo.valor) ||
+            abriuBusca == tela.pacote && Regras.semNomeNenhum(tela, campo)
+        abriuBusca = ""
         if (!celular.escrever(campo.no, completo)) throw NaoDeu("o campo não aceitou o texto. Toque nele e tente de novo")
         agiu = true
         celular.esperarQuieta()

@@ -777,6 +777,32 @@ class FerramentasTeste {
         }
     }
 
+    /** O toque em `botao` abre um campo sem nome nem dica. Devolve quantos cartões abriram até o Enter. */
+    private fun semNome(botao: String, pacote: String = "com.google.android.apps.maps", vararg junto: No): Int {
+        pessoa.cartoes.clear()
+        memoria.liberados = setOf(pacote)
+        val f = ferramentas("abre o app", foto("App", pacote, texto("Restaurante Exemplo"), botao(botao), botao("Fotos")))
+        fun aberta(escrito: String) = foto("App", pacote, *junto, No(texto = escrito, editavel = true, focado = true, origem = "campo"), texto("Restaurante Exemplo"), botao("Fotos"))
+        celular.efeitos[botao] = { celular.tela = aberta("") }
+        celular.efeitos["escrever campo"] = { celular.tela = aberta("parquinho") }
+        assertFalse(f.tocar(botao).erro)
+        assertEquals("", ler(celular.tela).itens.last { it.tipo == Tipo.CAMPO }.nome, "abriu o campo, e ele não tem nome")
+        val id = Regex("(t\\d+) campo \\(sem nome").findAll(f.situacao(inteira = true).toString()).last().groupValues[1]
+        val saida = f.escrever(id, "parquinho", enter = true)
+        // Na conversa, o Enter manda a mensagem, e esta tela de mentira não a deixa sair do campo.
+        assertEquals(pacote == "com.whatsapp", saida.erro, "$botao: ${if (saida.erro) saida.erroDito else ""}")
+        return pessoa.cartoes.size
+    }
+
+    @Test
+    fun `o campo sem nome que o toque em pesquisar abriu so pesquisa`() {
+        assertEquals(0, semNome("Pesquisar avaliações"))
+        assertEquals(1, semNome("Escrever avaliação"), "outro botão não abre pesquisa")
+        val outro = No(dica = "Comentário", editavel = true, caixa = Caixa(0, 900, 1000, 1000))
+        assertEquals(1, semNome("Pesquisar avaliações", junto = arrayOf(outro)), "com dois campos, não sei qual é")
+        assertEquals(1, semNome("Pesquisar", "com.whatsapp"))
+    }
+
     @Test
     fun `campo que nao e de pesquisa e conversa continuam perguntando`() {
         fun cartoes(dica: String, pacote: String = "com.google.android.apps.maps"): Int {

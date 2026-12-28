@@ -1033,7 +1033,7 @@ document.addEventListener("click", (e) => {
     abrirFolha("O Piko só existe para Android", `<p>No iPhone, a Apple não deixa um aplicativo usar os outros. Conhece alguém com Android?</p><button type="button" class="botao" data-mandar>${ic("mandar")}Mandar o link</button>`);
   } else if (dentroDeApp) {
     e.preventDefault();
-    abrirFolha("Abra no navegador para baixar", `<p>O Instagram e outros aplicativos costumam travar downloads. Leva dois toques:</p><p class="menu-ig"><i><b></b></i>Toque nos três pontinhos, no alto</p><p class="menu-ig">${ic("internet")}Escolha abrir no navegador</p><button type="button" class="botao" data-copiar>${ic("copiar")}Copiar o endereço</button><a class="elo" data-baixar href="${baixa.href}">Tentar baixar por aqui</a>`);
+    abrirFolha("Abra no navegador para baixar", `<p>Dentro do Instagram e de outros aplicativos, o download pode falhar. Leva dois toques:</p><p class="menu-ig"><i><b></b></i>Toque nos três pontinhos, no alto</p><p class="menu-ig">${ic("internet")}Escolha abrir no navegador</p><button type="button" class="botao" data-copiar>${ic("copiar")}Copiar o endereço</button><a class="elo" data-baixar href="${baixa.href}">Tentar baixar por aqui</a>`);
   } else if (!eAndroid) {
     e.preventDefault();
     abrirFolha("Abra no seu Android", `<p>O Piko é instalado no celular. Aponte a câmera dele para o código, ou digite <b>gabrielmabu.github.io/piko</b>.</p><div class="qr-folha">${$(".qr svg").outerHTML}</div><a class="elo" data-baixar href="${baixa.href}">Baixar o arquivo aqui mesmo</a>`);

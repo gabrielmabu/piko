@@ -24,6 +24,7 @@ import piko.nucleo.eAudio
 import piko.nucleo.ecoa
 import piko.nucleo.OUVIR_AUDIO
 import piko.nucleo.comOQueFalou
+import piko.nucleo.comOsDeAntes
 import piko.nucleo.lerProposta
 import piko.nucleo.ofereceOuvir
 import piko.nucleo.numaLinha
@@ -31,6 +32,7 @@ import piko.nucleo.proposta
 import piko.nucleo.propostaDoPlano
 import piko.nucleo.soContar
 import piko.nucleo.sobreAMensagem
+import java.io.File
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executors
@@ -47,7 +49,7 @@ object Avisa {
     private const val INSISTIR = 120_000L // a tela pode estar ocupada: depois disso, fica só o aviso
     private const val POR_HORA = 40 // um grupo de amigos animados não pode gastar a IA toda
 
-    private class Espera(val n: Notificacao, val p: Proposta)
+    private class Espera(val n: Notificacao, val p: Proposta, val som: File?)
 
     private val principal = Handler(Looper.getMainLooper())
     private val fila = Executors.newSingleThreadExecutor()
@@ -58,6 +60,7 @@ object Avisa {
     private val mandadas = mutableMapOf<String, String>()
     private val esperas = mutableMapOf<String, Espera>()
     private val perguntas = mutableListOf<Long>()
+    private val ouvidos = mutableMapOf<String, MutableMap<String, String>>() // o que já ouvi em cada conversa, enquanto a notificação está lá
     private val ouvindo = mutableSetOf<String>() // abrir a conversa para o áudio também tira a notificação
 
     fun chegou(contexto: Context, n: Notificacao) {
@@ -73,11 +76,7 @@ object Avisa {
             val depois = Runnable {
                 chegando.remove(marca)
                 if (!serve(contexto, n)) return@Runnable
-                when {
-                    !eAudio(n) -> pensar(contexto, marca, n, n)
-                    Config(contexto).vigia.ouvir && PikoServico.vivo?.atendimento?.livre() == true -> ouvir(contexto, marca, n, 0)
-                    else -> contar(contexto, marca, n, n, ofereceOuvir())
-                }
+                if (eAudio(n)) doArquivo(contexto, marca, n) else pensar(contexto, marca, n, n)
             }
             chegando[marca] = depois
             principal.postDelayed(depois, JUNTAR)
@@ -96,6 +95,7 @@ object Avisa {
             if (chave in ouvindo) return@post
             chegando.remove(chave)?.let(principal::removeCallbacks)
             vistas.remove(chave)
+            ouvidos.remove(chave)
             largar(contexto, chave)
         }
     }
@@ -106,8 +106,31 @@ object Avisa {
         avisos(contexto).cancel(marca, AVISO)
     }
 
-    /** `veio` é o que chegou, e `n` é o que foi dito. Só são diferentes num áudio. */
-    private fun pensar(contexto: Context, marca: String, veio: Notificacao, n: Notificacao) {
+    /** O áudio direto do arquivo, sem mexer na tela. Se não dá, o jeito é abrir a conversa. */
+    private fun doArquivo(contexto: Context, marca: String, audio: Notificacao) = fila.execute {
+        val som = try {
+            Audios.achar(audio)
+        } catch (erro: Audios.SemArquivo) {
+            anotar(contexto, audio, "Áudio: ${erro.message}")
+            null
+        }
+        val dito = som?.let { Audios.transcrever(contexto, it) }
+        principal.post {
+            val falado = dito?.let { comOQueFalou(comOsDeAntes(audio, ouvidos[marca].orEmpty()), it) }
+            if (falado != null && marca in vistas) ouvidos.getOrPut(marca) { mutableMapOf() }[audio.textos.last()] = falado.textos.last()
+            if (vistas[marca] != audio.textos) return@post
+            if (som != null && dito == null) anotar(contexto, audio, "Áudio: achei o arquivo, mas não entendi a fala")
+            when {
+                falado != null -> pensar(contexto, marca, audio, falado, som)
+                dito != null -> contar(contexto, marca, audio, audio, DE_CODIGO, som)
+                Config(contexto).vigia.ouvir && PikoServico.vivo?.atendimento?.livre() == true -> ouvir(contexto, marca, audio, som, 0)
+                else -> contar(contexto, marca, audio, audio, ofereceOuvir(), som)
+            }
+        }
+    }
+
+    /** `veio` é o que chegou, e `n` é o que foi dito. Só são diferentes num áudio, e `som` é o arquivo dele. */
+    private fun pensar(contexto: Context, marca: String, veio: Notificacao, n: Notificacao, som: File? = null) {
         perguntas.removeAll { SystemClock.elapsedRealtime() - it > 3_600_000 }
         val pensa = perguntas.size < POR_HORA
         if (pensa) perguntas += SystemClock.elapsedRealtime()
@@ -117,22 +140,22 @@ object Avisa {
             } catch (_: RuntimeException) {
                 null // sem internet, sem limite ou ocupado: a mensagem ela ouve do mesmo jeito
             } ?: soContar(n)
-            principal.post { contar(contexto, marca, veio, n, p) }
+            principal.post { contar(contexto, marca, veio, n, p, som) }
         }
     }
 
-    private fun contar(contexto: Context, marca: String, veio: Notificacao, n: Notificacao, p: Proposta) {
+    private fun contar(contexto: Context, marca: String, veio: Notificacao, n: Notificacao, p: Proposta, som: File? = null) {
         if (vistas[marca] != veio.textos || !serve(contexto, veio)) return
-        esperas[marca] = Espera(n, p)
-        if (p.oferece || eAudio(veio)) mostrar(contexto, marca, n, p) // o áudio, se eu não puder falar, ela lê
+        esperas[marca] = Espera(n, p, som)
+        if (p.oferece || eAudio(veio)) mostrar(contexto, marca, n, p, som != null) // o áudio, se eu não puder falar, ela lê
         falar(contexto, marca, p, SystemClock.elapsedRealtime() + INSISTIR)
     }
 
     /** Transcreve, e o que foi falado segue como uma mensagem escrita. Vindo do sim dela, a tela ainda está se livrando, e eu espero `vezes`. */
-    private fun ouvir(contexto: Context, marca: String, audio: Notificacao, vezes: Int) {
+    private fun ouvir(contexto: Context, marca: String, audio: Notificacao, som: File?, vezes: Int) {
         val atendimento = PikoServico.vivo?.atendimento
         if (atendimento?.livre() != true && vezes > 0) {
-            principal.postDelayed({ ouvir(contexto, marca, audio, vezes - 1) }, 1_000)
+            principal.postDelayed({ ouvir(contexto, marca, audio, som, vezes - 1) }, 1_000)
             return
         }
         ouvindo += marca
@@ -143,9 +166,9 @@ object Avisa {
                 if (dito?.isEmpty() == true) return@post // ela cancelou
                 val falado = dito?.let { comOQueFalou(audio, it) }
                 when {
-                    falado != null -> pensar(contexto, marca, audio, falado)
-                    dito != null -> contar(contexto, marca, audio, audio, Proposta("mandou um áudio que fala de código ou senha, e esse eu deixo com você"))
-                    else -> contar(contexto, marca, audio, audio, Proposta("mandou um áudio, e não consegui transcrever. Veja se a transcrição está ligada no ${audio.app.nome}"))
+                    falado != null -> pensar(contexto, marca, audio, falado, som)
+                    dito != null -> contar(contexto, marca, audio, audio, DE_CODIGO, som)
+                    else -> contar(contexto, marca, audio, audio, Proposta("mandou um áudio, e não consegui transcrever. Veja se a transcrição está ligada no ${audio.app.nome}"), som)
                 }
             }
         }
@@ -163,7 +186,7 @@ object Avisa {
     private fun falar(contexto: Context, marca: String, p: Proposta, ate: Long) {
         val espera = esperas[marca]?.takeIf { it.p === p } ?: return
         if (!Config(contexto).vigia.falar) return
-        val foi = PikoServico.vivo?.atendimento?.oferecer(p, p.fala(espera.n)) { escolha, dito -> escolheu(contexto, marca, p, escolha, dito) } == true
+        val foi = PikoServico.vivo?.atendimento?.oferecer(p, p.fala(espera.n), espera.som) { escolha, dito -> escolheu(contexto, marca, p, escolha, dito) } == true
         if (!foi && SystemClock.elapsedRealtime() < ate) principal.postDelayed({ falar(contexto, marca, p, ate) }, 3_000)
     }
 
@@ -177,7 +200,7 @@ object Avisa {
         }
         esperas.remove(marca)
         avisos(contexto).cancel(marca, AVISO)
-        if (faz == OUVIR_AUDIO && eAudio(espera.n)) return ouvir(contexto, marca, espera.n, 10)
+        if (faz == OUVIR_AUDIO && eAudio(espera.n)) return ouvir(contexto, marca, espera.n, espera.som, 10)
         if (!eAudio(espera.n)) Config(contexto).let { it.costumes = acostumar(it.costumes, espera.n, p, escolha, dito) }
         if (escolha == Escolha.ENVIAR || escolha == Escolha.OS_DOIS) {
             val foi = cartaoDaResposta(espera.n, p.resposta) != null && OuvinteServico.responder(contexto, marca, p.resposta)
@@ -199,6 +222,7 @@ object Avisa {
     /** O toque da pessoa num botão do aviso, ou o que ela escreveu nele. */
     fun tocou(contexto: Context, acao: String, marca: String, escrito: String) {
         val espera = esperas[marca] ?: return avisos(contexto).cancel(marca, AVISO)
+        if (acao == OUVIR) return espera.som?.let { Audios.tocar(contexto, it) } ?: Unit // o aviso fica: ela ainda pode responder
         val escolha = when (acao) {
             FAZER -> Escolha.FAZER.takeIf { espera.p.tarefa.isNotEmpty() }
             ENVIAR -> Escolha.ENVIAR.takeIf { espera.p.resposta.isNotEmpty() }
@@ -215,9 +239,10 @@ object Avisa {
 
     private fun avisos(contexto: Context) = contexto.getSystemService(NotificationManager::class.java)
 
-    private fun mostrar(contexto: Context, marca: String, n: Notificacao, p: Proposta) {
+    private fun mostrar(contexto: Context, marca: String, n: Notificacao, p: Proposta, som: Boolean) {
         val linhas = listOfNotNull(p.resumo, p.tarefa.takeIf { it.isNotEmpty() }?.let { "Posso $it?" }, p.resposta.takeIf { it.isNotEmpty() }?.let { "Resposta: $it" })
-        val botoes = listOfNotNull(("Fazer" to FAZER).takeIf { p.tarefa.isNotEmpty() }, ("Enviar resposta" to ENVIAR).takeIf { p.resposta.isNotEmpty() }, "Outra coisa" to OUTRA)
+        val botoes = listOfNotNull(("Ouvir" to OUVIR).takeIf { som }, ("Fazer" to FAZER).takeIf { p.tarefa.isNotEmpty() }, ("Enviar resposta" to ENVIAR).takeIf { p.resposta.isNotEmpty() }, "Outra coisa" to OUTRA)
+            .take(3) // o Android não mostra o quarto
         aviso(contexto, marca, "${n.de}, no ${n.app.nome}", linhas.joinToString("\n\n"), botoes)
     }
 
@@ -241,7 +266,9 @@ object Avisa {
         avisos(contexto).notify(marca, AVISO, aviso.build())
     }
 
+    private val DE_CODIGO get() = Proposta("mandou um áudio que fala de código ou senha, e esse eu deixo com você")
     const val ESCRITO = "escrito"
+    private const val OUVIR = "piko.celular.AVISA_OUVIR"
     private const val FAZER = "piko.celular.AVISA_FAZER"
     private const val ENVIAR = "piko.celular.AVISA_ENVIAR"
     private const val OUTRA = "piko.celular.AVISA_OUTRA"

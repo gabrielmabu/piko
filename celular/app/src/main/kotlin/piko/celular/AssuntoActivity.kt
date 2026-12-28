@@ -230,7 +230,7 @@ class AssuntoActivity : Pagina() {
         grupo("Se quiser") {
             uma("Ler notificações", "Para contar e responder mensagens.", OuvinteServico.permitido(context)) { abrir(notificacoes()) }
             uma("Contatos", "Para achar “a Maria” pelo nome.", tem(Manifest.permission.READ_CONTACTS)) { pedir(Manifest.permission.READ_CONTACTS) }
-            uma("Arquivos", "Para achar e enviar fotos e documentos.", Environment.isExternalStorageManager()) {
+            uma("Arquivos", "Para achar e enviar fotos e documentos, e ouvir áudios do WhatsApp.", Environment.isExternalStorageManager()) {
                 abrir(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
             }
             uma("Lugares", "Para começar algo quando você chega ou sai.", Lugares.permitido(context)) {

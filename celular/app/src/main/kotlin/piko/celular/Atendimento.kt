@@ -37,7 +37,9 @@ import piko.nucleo.pedidoDaRotina
 import piko.nucleo.respostaFalada
 import piko.nucleo.senhaFalada
 import piko.nucleo.terminouMesmo
+import piko.nucleo.querOuvir
 import piko.nucleo.transcrever
+import java.io.File
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
@@ -311,7 +313,7 @@ class Atendimento(private val servico: PikoServico) : Presenca, Pessoa {
         principal.removeCallbacks(cuidar)
         val escuta = escuta ?: return
         val quer = ligado && acordado && config.peloNome && voz.podeOuvir()
-        val livre = !naMao && espera == null && duvida.isEmpty() && !voz.ouvindo && !voz.falando && !voz.ocupada(escuta.sessao)
+        val livre = !naMao && espera == null && duvida.isEmpty() && !voz.ouvindo && !voz.falando && !voz.ocupada(escuta.sessao) && !Escuta.emprestada
         if (quer && (livre || escuta.atendendo)) escuta.ligar() else escuta.desligar()
         if (quer) principal.postDelayed(cuidar, 300)
     }
@@ -504,7 +506,7 @@ class Atendimento(private val servico: PikoServico) : Presenca, Pessoa {
 
     // --- a mensagem que chegou, e o que ofereço ---
 
-    private class Oferta(val p: Proposta, val fala: String, val fim: (Escolha, String) -> Unit) {
+    private class Oferta(val p: Proposta, val fala: String, val som: File?, val fim: (Escolha, String) -> Unit) {
         var explicou = false
     }
 
@@ -512,11 +514,11 @@ class Atendimento(private val servico: PikoServico) : Presenca, Pessoa {
 
     /**
      * Conta a mensagem, oferece o que houver e abre o microfone para a resposta. Devolve false se agora não dá: bloqueado, ocupado, numa ligação
-     * ou com algo tocando.
+     * ou com algo tocando. `som` é o áudio que chegou, para ela ouvir o original.
      */
-    fun oferecer(p: Proposta, fala: String, fim: (Escolha, String) -> Unit): Boolean {
+    fun oferecer(p: Proposta, fala: String, som: File? = null, fim: (Escolha, String) -> Unit): Boolean {
         if (!livre() || celular.bloqueado() || voz.ouvindo || voz.falando || voz.ocupada(escuta?.sessao ?: 0)) return false
-        val nova = Oferta(p, fala, fim)
+        val nova = Oferta(p, fala, som, fim)
         oferta = nova
         duvida = fala
         if (BuildConfig.DEBUG) Espiao.disse(fala)
@@ -533,22 +535,35 @@ class Atendimento(private val servico: PikoServico) : Presenca, Pessoa {
 
     /** A conversa mudou, ou ela decidiu pelo aviso. */
     fun esquecerOferta(p: Proposta) {
-        if (oferta?.p !== p) return
+        val qual = oferta?.takeIf { it.p === p } ?: return
         naMao = false
         voz.pararDeOuvir()
         voz.calar()
+        if (qual.som != null) Audios.parar(servico)
         descansar()
+    }
+
+    /** Toca o original e volta a ouvir a resposta dela. */
+    private fun tocarSom(qual: Oferta) {
+        if (oferta !== qual || qual.som == null) return
+        principal.removeCallbacks(fecha)
+        voz.pararDeOuvir()
+        voz.calar()
+        mostrarOferta(qual)
+        Audios.tocar(servico, qual.som) { if (oferta === qual && !naMao) ouvirNaOferta() }
     }
 
     private fun mostrarOferta(qual: Oferta) {
         painel.mascote.estado = Mascote.Estado.FALANDO
         fun decide(escolha: Escolha) = { decidiu(qual, escolha, "") }
         val opcoes = listOfNotNull(
+            ("Ouvir o áudio" to { tocarSom(qual) }).takeIf { qual.som != null },
             ("Fazer" to decide(Escolha.FAZER)).takeIf { qual.p.tarefa.isNotEmpty() },
             ("Enviar resposta" to decide(Escolha.ENVIAR)).takeIf { qual.p.resposta.isNotEmpty() },
             (if (qual.p.oferece) "Outra coisa" else "Pedir algo") to {
                 if (oferta === qual) {
                     voz.calar()
+                    if (qual.som != null) Audios.parar(servico)
                     principal.removeCallbacks(fecha)
                     naMao = true
                     mostrarTeclado(true)
@@ -562,6 +577,7 @@ class Atendimento(private val servico: PikoServico) : Presenca, Pessoa {
 
     private fun ouviuNaOferta(texto: String) {
         val qual = oferta ?: return
+        if (qual.som != null && querOuvir(texto)) return tocarSom(qual)
         val escolha = escolher(texto, qual.p)
         when {
             escolha != null -> decidiu(qual, escolha, texto)

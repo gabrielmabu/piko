@@ -108,7 +108,7 @@ class Escuta(private val contexto: Context, private val apelidos: () -> Set<Stri
     fun ligar() {
         if (ligada) return
         ligada = true
-        quemEntende = entendedor()
+        quemEntende = entendedor(contexto)
         val minha = ++vez
         thread(name = "escuta") {
             while (vez == minha) {
@@ -177,7 +177,7 @@ class Escuta(private val contexto: Context, private val apelidos: () -> Set<Stri
             esperar(8000)
             ouvido = SpeechRecognizer.createSpeechRecognizer(contexto, quemEntende).also {
                 it.setRecognitionListener(this)
-                it.startListening(pedido(le))
+                it.startListening(pedido(contexto, le))
             }
         }
 
@@ -289,19 +289,6 @@ class Escuta(private val contexto: Context, private val apelidos: () -> Set<Stri
         override fun onEvent(tipo: Int, dados: Bundle?) = Unit
     }
 
-    private fun pedido(som: ParcelFileDescriptor) = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-        .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-        .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR").putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-        .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, contexto.packageName).putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
-        .putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, arrayListOf("Piko", "Pix", "WhatsApp"))
-        .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, som).putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1)
-        .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
-        .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, TAXA)
-
-    /** O reconhecimento do Google que vem no Android aceita som de outro lugar que não o microfone. O do fabricante pode não aceitar. */
-    private fun entendedor() = contexto.packageManager.queryIntentServices(Intent(RecognitionService.SERVICE_INTERFACE), 0).map { it.serviceInfo }
-        .firstOrNull { it.packageName == preferido }?.let { ComponentName(it.packageName, it.name) }
-
     companion object {
         const val ANDROID = Build.VERSION_CODES.TIRAMISU // antes dele, quem entende só ouve pelo microfone
         private const val ANTES = 50 // quadros, um segundo
@@ -310,5 +297,27 @@ class Escuta(private val contexto: Context, private val apelidos: () -> Set<Stri
         // Na versão de teste, uma gravação no lugar do microfone, e alguém de mentira para entender.
         var fonte: () -> Fonte = ::Microfone
         var preferido = "com.google.android.tts"
+
+        /** Quem entende está ocupado com um áudio que chegou, e a escuta espera. */
+        @Volatile
+        var emprestada = false
+            private set
+
+        fun emprestar(sim: Boolean) {
+            emprestada = sim
+        }
+
+        fun pedido(contexto: Context, som: ParcelFileDescriptor) = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR").putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, contexto.packageName).putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
+            .putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, arrayListOf("Piko", "Pix", "WhatsApp"))
+            .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, som).putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1)
+            .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
+            .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, TAXA)
+
+        /** O reconhecimento do Google que vem no Android aceita som de outro lugar que não o microfone. O do fabricante pode não aceitar. */
+        fun entendedor(contexto: Context) = contexto.packageManager.queryIntentServices(Intent(RecognitionService.SERVICE_INTERFACE), 0).map { it.serviceInfo }
+            .firstOrNull { it.packageName == preferido }?.let { ComponentName(it.packageName, it.name) }
     }
 }

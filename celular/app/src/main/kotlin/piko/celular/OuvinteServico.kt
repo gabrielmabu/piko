@@ -43,6 +43,7 @@ class OuvinteServico : NotificationListenerService() {
         if (recado || config.escopo.pronto || vigia.ligado) {
             val n = ler(chegou, Nomes(this))
             if (recado || atende(config.escopo, n) || vigia.serve(n)) guardar(chegou)
+            Audios.viu(n)
             Atende.chegou(applicationContext, n)
             if (vigia.ligado) Avisa.chegou(applicationContext, n)
         }

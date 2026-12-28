@@ -201,8 +201,13 @@ A mensagem, os nomes dos seus aplicativos, as rotinas, as preferências e as sua
 recebe ferramenta nenhuma. Depois do seu sim, a tarefa segue as regras de sempre. Quem o atendente já atende não é contado, e com o recado de
 ausência ligado ele fica quieto. Passando de 40 mensagens em uma hora, ele só lê, sem sugerir.
 
-**Áudio** só vira texto dentro da conversa. O Piko pergunta, e com o seu sim abre, toca em Transcrever, volta e conta o que foi falado. Quem
-mandou vê que foi lido. Para ele não perguntar, ligue **Transcrever áudio sem perguntar**. O WhatsApp precisa estar com a transcrição ligada.
+**Áudio do WhatsApp** ele lê do arquivo que o WhatsApp guarda no celular e passa para texto com o reconhecimento de voz do Android. A conversa não
+abre, e quem mandou não vê que foi lido. Para ouvir o original, toque em **Ouvir** ou diga “toca o áudio”. Precisa da permissão **Arquivos** e do
+Android 13 ou mais novo. O arquivo não diz de quem é: se dois áudios parecidos chegam juntos, ele não arrisca.
+
+Quando não dá pelo arquivo, ou em outro aplicativo, ele pergunta, e com o seu sim abre a conversa, toca em Transcrever, volta e conta. Aí quem
+mandou vê que foi lido. Para ele não perguntar, ligue **Se precisar, abrir a conversa para transcrever**. O WhatsApp precisa estar com a transcrição
+ligada.
 
 ### Atendente
 

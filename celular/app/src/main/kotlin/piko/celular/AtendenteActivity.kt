@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.text.InputType
@@ -98,8 +99,12 @@ class AtendenteActivity : Pagina() {
             addView(chave("Me contar", v.ligado) { sim -> muda(config.vigia.copy(ligado = sim, apps = conversas)) }, embaixo(6))
             if (!v.ligado) return@quadro mais(CONTAR_MAIS)
             addView(chave("Falar em voz alta", v.falar) { sim -> muda(config.vigia.copy(falar = sim)) }, embaixo(6))
-            addView(chave("Transcrever áudio sem perguntar", v.ouvir) { sim -> muda(config.vigia.copy(ouvir = sim)) }, embaixo(6))
-            if (v.ouvir) addView(texto("Abro a conversa por uns segundos, e quem mandou vê que foi lido.", 16f, cor = Painel.CLARO), embaixo(4))
+            if (!Audios.podeLer()) {
+                addView(texto("Para eu contar os áudios do WhatsApp sem abrir a conversa, permita os arquivos.", 16f, cor = Painel.CLARO), embaixo(8))
+                addView(pilula("Permitir arquivos", forte = true).apply { setOnClickListener { abrir(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName"))) } }, embaixo(8))
+            }
+            addView(chave("Se precisar, abrir a conversa para transcrever", v.ouvir) { sim -> muda(config.vigia.copy(ouvir = sim)) }, embaixo(6))
+            if (v.ouvir) addView(texto("Só quando não acho o arquivo do áudio. Abro por uns segundos, e quem mandou vê que foi lido.", 16f, cor = Painel.CLARO), embaixo(4))
             addView(chave("De qualquer pessoa", v.todos) { sim -> muda(config.vigia.copy(todos = sim)) }, embaixo(6))
             if (v.todos) {
                 addView(texto("Cada mensagem vai para a IA e gasta um pouco do seu limite.", 16f, cor = Painel.CLARO), embaixo(4))
@@ -339,8 +344,8 @@ class AtendenteActivity : Pagina() {
         const val RECADO = "RECADO"
         private const val SEM_IA = "Falta quem pensa"
         private const val CONTAR_MAIS = "Depois de contar, eu ouço você. Diga “sim”, “não”, “os dois” ou “responde que…”. Um “sim” envia a resposta que eu li. Só falo com a tela acesa e desbloqueada. Bloqueado, fica um aviso com os " +
-            "botões.\n\nÁudio só vira texto dentro da conversa, pelo botão Transcrever do próprio aplicativo. Eu pergunto antes de abrir. No WhatsApp, ligue a " +
-            "transcrição em Configurações > Conversas.\n\nQuem o atendente já atende fica com ele. Grupos, bancos e códigos ficam de fora.\n\nA mensagem, os seus aplicativos, rotinas, " +
+            "botões.\n\nÁudio do WhatsApp eu leio do arquivo que ele guarda no celular, sem abrir a conversa, e toco se você pedir. Se não acho o arquivo, ou em " +
+            "outro aplicativo, só dá pelo botão Transcrever, dentro da conversa, e eu pergunto antes. No WhatsApp, ele se liga em Configurações > Conversas.\n\nQuem o atendente já atende fica com ele. Grupos, bancos e códigos ficam de fora.\n\nA mensagem, os seus aplicativos, rotinas, " +
             "preferências e últimas escolhas vão para a IA. As escolhas ficam guardadas só neste celular."
     }
 }

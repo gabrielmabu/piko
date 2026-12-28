@@ -1,5 +1,10 @@
 # Novidades
 
+## Piko para celular 0.7.5
+
+- **O Piko conta o que foi falado no áudio do WhatsApp sem abrir a conversa.** Ele lê o arquivo que o WhatsApp guarda no celular: a sua tela não muda, e quem mandou não vê que foi lido. Precisa da permissão Arquivos e do Android 13 ou mais novo.
+- **Dá para ouvir o áudio original** pelo botão “Ouvir”, no aviso ou no boneco, ou dizendo “toca o áudio”.
+
 ## Piko para celular 0.7.4
 
 - **Pesquisar dentro de um aplicativo não pede mais para enviar.** Acontecia ao procurar nas avaliações do Google Maps.

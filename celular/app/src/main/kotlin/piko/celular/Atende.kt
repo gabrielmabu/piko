@@ -169,7 +169,12 @@ object Atende {
     private fun ouvir(contexto: Context, marca: String, audio: Notificacao): Notificacao? {
         val atendimento = PikoServico.vivo?.atendimento
         principal.post { ouvindo += marca }
-        val dito = if (atendimento?.livre() == true) atendimento.ouvirAudio(audio) { OuvinteServico.abrir(contexto, marca) }?.ifEmpty { null } else null
+        val doArquivo = try {
+            Audios.transcrever(contexto, Audios.achar(audio))
+        } catch (_: Audios.SemArquivo) {
+            null
+        }
+        val dito = doArquivo ?: if (atendimento?.livre() == true) atendimento.ouvirAudio(audio) { OuvinteServico.abrir(contexto, marca) }?.ifEmpty { null } else null
         principal.postDelayed({ ouvindo -= marca }, 3_000)
         if (dito != null) {
             val falado = Notificacao(audio.app, audio.de, audio.textos.dropLast(1) + cortar(dito, 1000), audio.responde, audio.origem)

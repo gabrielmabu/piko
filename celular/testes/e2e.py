@@ -2354,6 +2354,35 @@ def avisa(pessoa):
     celular("input", "keyevent", "KEYCODE_HOME")
     pessoa.esperar_fechar()
 
+    # O mesmo áudio, agora com o arquivo que o aplicativo guarda. Quem entende a fala é de mentira.
+    pasta = f"/sdcard/Android/media/{MENSAGEIRO}/Mensageiro/Media/Mensageiro Voice Notes/202653"
+    celular("mkdir", "-p", pasta)
+    celular("settings", "put", "global", "fala_de_mentira", "a reuniao mudou para quinta")
+    recado("--es", "entende", MENSAGEIRO)
+
+    def do_arquivo(nome):
+        adb("push", str(Path(__file__).parent / "audio.opus"), f"{pasta}/{nome}.opus")
+        celular("touch", f"{pasta}/{nome}.opus")  # o adb guarda a data do computador
+        return oferta("🎤 Mensagem de voz (0:05)", "Ouvir o áudio", resumo="a reunião mudou", resposta="Combinado!")
+
+    painel = do_arquivo("PTT-1")
+    fotografar("avisa-audio-arquivo")
+    conferir("acha o arquivo, e a conversa não abre", painel and MENSAGEIRO not in quem())
+    if int(celular("getprop", "ro.build.version.sdk")) >= 33:
+        conferir("a IA lê o que foi falado no arquivo", "a reuniao mudou para quinta" in atendidos[-1])
+        conferir("e o Piko conta", painel and "a reunião mudou" in painel["textos"][0])
+
+    def tocou():
+        return [t for de, t in pessoa.diario.linhas[pessoa.desde :] if "tocando o áudio" in str(t)]
+
+    toque(painel["botoes"]["Ouvir o áudio"])
+    conferir("com o toque, toca o original", ate(tocou, 10))
+    conferir("sem trocar de tela", MENSAGEIRO not in quem())
+    pessoa.falar("não")
+    celular("rm", "-r", f"/sdcard/Android/media/{MENSAGEIRO}")
+    celular("input", "keyevent", "KEYCODE_HOME")
+    pessoa.esperar_fechar()
+
     celular("input", "keyevent", "KEYCODE_SLEEP")
     time.sleep(3)
     falas = len(pessoa.diario.linhas)

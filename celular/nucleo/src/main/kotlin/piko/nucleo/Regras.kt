@@ -203,10 +203,17 @@ private val DELICADA = Regex(
 private val LEGENDA = Regex("\\b(?:legenda|caption)\\b")
 private val ENDERECO = Regex("(?i)https?:|\\bwww\\.|\\w\\.(?:com|net|org|br|app|link|ly|me|io|co|gl|shop|site|online|info|xyz)\\b")
 
+/** Um lugar no Google Maps não leva a outro site. Só vale o endereço exato dele: o que sobrar em volta passa pelas mesmas regras. */
+private val LINK_DO_MAPA = Regex("https://(?:maps\\.app\\.goo\\.gl/[\\w-]+|(?:www\\.)?google\\.com(?:\\.br)?/maps[/?]\\S+|maps\\.google\\.com(?:\\.br)?/\\S+)")
+private val OUTRO_SITE = Regex("(?i)http|www\\.")
+
 /** O que se repete no trabalho: mandar, guardar ou aprovar um formulário. Publicar, aceitar termos, ligar e o resto sempre perguntam. */
 private val DE_ROTINA = Regex("^(?:enviar|salvar|gravar|confirmar|concluir|finalizar|aprovar|solicitar|registrar|cadastrar)(?: \\w+){0,3}$")
 private val NUNCA_DE_ROTINA = Regex("\\b(?:exclu|cancel|remo[cv]|assin|contrat|compr|pag|senha|acesso|permiss|conta|termo|public|post|todos|todas|tudo)\\w*")
 private const val VIZINHOS = 5
+
+/** Os que servem para pesquisar, achar um lugar e avisar alguém. */
+private val DO_DIA_A_DIA = Regex("^com\\.android\\.chrome$|googlequicksearchbox$|android\\.apps\\.maps$|waze$|google\\.android\\.youtube$|calendar$")
 
 /** O banco fecha ou avisa quando há um assistente ligado. É direito dele. */
 private val RECUSA = Regex(
@@ -264,7 +271,17 @@ object Regras {
     /** Fala de dinheiro, código, documento ou leva a um site. */
     fun delicada(texto: String) = DELICADA.containsMatchIn(normalizar(texto)) || ENDERECO.containsMatchIn(texto)
 
+    /** Tira do texto o link de um lugar. Dois links, ou um que carrega outro endereço dentro, ficam como estão. */
+    private fun semMapa(texto: String): String {
+        val link = LINK_DO_MAPA.findAll(texto).singleOrNull() ?: return texto
+        if (OUTRO_SITE.containsMatchIn(link.value.removePrefix("https://www.").removePrefix("https://"))) return texto
+        return texto.replaceRange(link.range, "")
+    }
+
     fun conversa(pacote: String) = SO_CONVERSA.containsMatchIn(pacote)
+
+    /** Pode entrar na lista em que a pessoa libera antes, sem esperar o cartão? Banco e senha, nunca. */
+    fun liberavel(app: App) = (conversa(app.pacote) || DO_DIA_A_DIA.containsMatchIn(app.pacote)) && !banco(app.nome, app.pacote) && !cofre(app.nome, app.pacote)
 
     private fun comBanco(tela: Tela) = conversa(tela) && !tela.topoIncerto && BANCO.containsMatchIn(normalizar(tela.topo))
 
@@ -593,7 +610,7 @@ object Regras {
         val texto = campo.valor // o cartão mostra até 400 letras, e o que não cabe nele a pessoa não viu
         return SO_CONVERSA.containsMatchIn(tela.pacote) && !tela.topoIncerto && !SEM_DONO.containsMatchIn(normalizar(tela.topo)) &&
             !LEGENDA.containsMatchIn(normalizar("${campo.nome} ${campo.pista}")) &&
-            texto.length <= 400 && !delicada(texto)
+            texto.length <= 400 && !delicada(semMapa(texto))
     }
 
     /** O que está escrito em volta, para a pessoa saber do que se trata. */

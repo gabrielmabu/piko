@@ -647,6 +647,23 @@ def direto(pessoa):
     pessoa.terminar()
     conferir("e o não continua valendo", len(enviadas()) == 2)
 
+    # Em vez de esperar o cartão, ela libera antes, na tela do Piko.
+    toque(botao_da_pagina(pessoa, "Liberar aplicativos", "GUARDADO"))
+    time.sleep(1)
+    toque(achar_na_pagina(pessoa, "Mensageiro Fictício"))
+    time.sleep(1)
+    toque(achar_na_pagina(pessoa, "Enviar mensagens no Mensageiro Fictício sem perguntar"))
+    time.sleep(1)
+    fotografar("direto-liberado")
+    comeco = len(pessoa.diario.linhas)
+    lugar = "Rua das Flores, 120 https://www.google.com/maps/search/?api=1&query=Rua+das+Flores,+120"
+    mandar("João Teste", lugar)
+    pessoa.terminar()
+    conferir("liberado antes, vai na primeira vez, com o link do mapa", enviadas()[2:] == [f"João Teste|{lugar}"])
+    conferir("sem nenhum cartão", not pessoa.diario.procurar("PikoTeste", lambda t: t["tipo"] == "cartao", comeco))
+    toque(botao_da_pagina(pessoa, "Voltar a perguntar", "GUARDADO"))
+    time.sleep(1)
+
 
 def conector(pessoa):
     """O Claude do plano da pessoa pede pela ponte, sem chave de IA. As perguntas e os cartões aparecem no celular."""

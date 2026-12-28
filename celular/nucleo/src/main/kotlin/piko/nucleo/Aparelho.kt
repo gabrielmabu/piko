@@ -144,7 +144,7 @@ interface Memoria {
     var notas: List<String>
     var liberados: Set<String>
 
-    /** Em quais aplicativos a mensagem vai sem perguntar. Só o dedo da pessoa, no cartão, põe um aqui. */
+    /** Em quais aplicativos a mensagem vai sem perguntar. Só o dedo da pessoa, no cartão ou nos meus ajustes, põe um aqui. */
     var diretos: Set<String>
 
     /** Os botões que toco depois de contar três segundos: o lugar e o nome, como em `Juizo.botao`. Também só o dedo dela põe um aqui. */

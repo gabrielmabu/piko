@@ -1,5 +1,10 @@
 # Novidades
 
+## Piko para celular 0.7.3
+
+- **O Piko manda link do Google Maps sem perguntar,** nos aplicativos em que você já deixou as mensagens irem direto. Outros links continuam perguntando.
+- **Dá para liberar os aplicativos antes,** em “O que guardei”, “Liberar aplicativos”. Assim, nem a primeira vez para no meio.
+
 ## Piko para celular 0.7.2
 
 - **O Piko sempre ouve você depois de contar uma mensagem,** mesmo quando não tem sugestão. É só dizer “responde que já vou”, ou “não”.

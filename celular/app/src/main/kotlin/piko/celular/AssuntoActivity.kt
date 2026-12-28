@@ -392,12 +392,43 @@ class AssuntoActivity : Pagina() {
         }
     }
 
+    /** O mesmo “sempre” dos cartões, dado antes: assim nem a primeira vez para no meio. */
+    private fun liberarAntes() {
+        val apps = Nomes(this).todos().filter(Regras::liberavel).distinctBy { it.pacote }.sortedBy { it.nome.lowercase() }
+        if (apps.isEmpty()) return
+        val livres = apps.count { it.pacote in config.liberados }
+        dobra("Liberar aplicativos", if (livres == 0) "nenhum" else "$livres de ${apps.size}", if (livres == 0) Tom.NEUTRO else Tom.LIGADO) {
+            addView(texto("O que você ligar aqui, eu uso sem perguntar.", 16f, cor = Painel.CLARO))
+            apps.forEach { app ->
+                addView(
+                    chave(app.nome, app.pacote in config.liberados) { sim ->
+                        if (sim) config.liberados += app.pacote else { config.liberados -= app.pacote; config.diretos -= app.pacote }
+                        refazer()
+                    },
+                    embaixo(4),
+                )
+                if (Regras.conversa(app.pacote) && app.pacote in config.liberados) addView(
+                    chave("Enviar mensagens no ${app.nome} sem perguntar", app.pacote in config.diretos) { sim ->
+                        if (sim) config.diretos += app.pacote else config.diretos -= app.pacote
+                        refazer()
+                    }.apply { setPadding(dp(18), 0, 0, 0) },
+                    embaixo(4),
+                )
+            }
+            mais(
+                "Antes de cada mensagem, mostro por três segundos para quem vai e o que diz, com o botão de cancelar. Link do Google Maps pode ir. " +
+                    "Dinheiro, código, outros links e banco continuam perguntando.",
+            )
+        }
+    }
+
     private fun guardadas() {
         val notas = config.notas
         val liberados = config.liberados
         val diretos = config.diretos intersect liberados
         val botoes = config.botoes
         cabeca("O que guardei", "O que você me mandou lembrar, e o que faço sem perguntar.")
+        liberarAntes()
         if (notas.isEmpty() && liberados.isEmpty() && botoes.isEmpty()) return etapa("Nada ainda", "O que você marcar como “sempre” aparece aqui.", false)
         notas.forEach { nota ->
             quadro {
@@ -432,7 +463,7 @@ class AssuntoActivity : Pagina() {
         etapa(
             "Mensagens que vão sem perguntar",
             "${diretos.joinToString(", ", transform = Nomes(this)::de)}. Antes de cada uma, mostro por três segundos para quem vai e o que diz, com o botão " +
-                "de cancelar. Se ela fala de dinheiro, leva código ou endereço de site, ou vai para um banco, eu pergunto.",
+                "de cancelar. Se ela fala de dinheiro, leva código ou link que não é do Google Maps, ou vai para um banco, eu pergunto.",
             false, "Perguntar antes de enviar" to { config.diretos = emptySet(); refazer() },
         )
     }

@@ -414,6 +414,11 @@ class FerramentasTeste {
         val delicadas = listOf(
             "Me faz um pix de 50", "Preciso de 500 reais", "Me empresta R$ 80,00?", "Deposita na minha conta", "O código é gato", "a senha é gato", "482913", "é 482-913 viu",
             "olha isso www.premio.top", "https://exemplo.com", "entra em premio-gratis.com.br", "a ".repeat(300),
+            // Só o Maps de verdade passa, e só ele.
+            "https://maps.app.goo.gl.premio.top/abc", "https://maps.app.goo.gl/abc.premio.com", "https://maps.app.goo.gl/?link=https://premio.com",
+            "https://www.google.com/url?q=premio.com", "https://www.google.com/maps/search/?api=1&query=https://premio.com", "http://maps.app.goo.gl/abc",
+            "https://www.google.com@premio.com/maps/x", "https://maps.app.goo.gl/abc e https://premio.com", "me faz um pix https://maps.app.goo.gl/abc",
+            "https://maps.app.goo.gl/abc https://maps.app.goo.gl/def",
         )
         for (mensagem in delicadas) {
             pessoa.cartoes.clear()
@@ -436,7 +441,9 @@ class FerramentasTeste {
         assertEquals(emptyList(), pessoa.avisos)
         assertEquals(setOf("com.whatsapp", "com.google.android.gm"), memoria.diretos)
         // E as de todo dia vão.
-        for (mensagem in listOf("Chego às 19:30, casa 1204", "Feliz 2027! Beijo.", "Me liga no 98765-4321", "Comprei 3 pães e 200 g de queijo")) {
+        for (mensagem in listOf("Chego às 19:30, casa 1204", "Feliz 2027! Beijo.", "Me liga no 98765-4321", "Comprei 3 pães e 200 g de queijo",
+            "Achei este: https://maps.app.goo.gl/AbC-123xyz", "Restaurante Exemplo, Rua das Flores, 120 https://www.google.com/maps/search/?api=1&query=Restaurante+Exemplo,+Rua+das+Flores,+120",
+        )) {
             ferramentas("", conversa("Maria", mensagem)).tocar("Enviar")
             assertEquals(mensagem, pessoa.avisos.last().detalhes.toMap()["Mensagem"])
         }
@@ -613,6 +620,36 @@ class FerramentasTeste {
     private fun direto() {
         memoria.diretos = setOf("com.whatsapp")
         memoria.liberados = setOf("com.whatsapp")
+    }
+
+    @Test
+    fun `so aplicativo do dia a dia pode ser liberado antes`() {
+        for (pacote in listOf("com.whatsapp", "com.instagram.android", "com.google.android.apps.maps", "com.android.chrome", "com.google.android.googlequicksearchbox"))
+            assertTrue(Regras.liberavel(App("App", pacote)), pacote)
+        for (app in listOf(App("Banco Teste", "br.teste.banco"), App("Bitwarden", "com.x8bit.bitwarden"), App("Ajustes", "com.android.settings"), App("Banco Mensageiro", "br.mensageiro")))
+            assertFalse(Regras.liberavel(app), app.nome)
+    }
+
+    @Test
+    fun `com tudo liberado, pesquisa, fotos, mensagem com o mapa e rota nao abrem cartao`() {
+        direto()
+        memoria.liberados += setOf("com.android.chrome", "com.instagram.android", "com.google.android.apps.maps")
+        // O pedido vem do Claude: eu não o ouvi, e nada nele conta como licença.
+        val f = ferramentas("", foto("Chrome", "com.android.chrome", botao("Restaurante Exemplo"), botao("Ver fotos")))
+        fun toca(alvo: String, tela: Foto? = null) {
+            if (tela != null) celular.tela = tela
+            val r = f.tocar(alvo)
+            assertFalse(r.erro, "$alvo: ${if (r.erro) r.erroDito else ""}")
+        }
+        toca("Restaurante Exemplo")
+        toca("Ver fotos")
+        toca("Foto 1", foto("Instagram", "com.instagram.android", texto("restauranteexemplo"), botao("Foto 1"), botao("Seguir")))
+        val mensagem = "Restaurante Exemplo, Rua das Flores, 120. https://www.google.com/maps/search/?api=1&query=Restaurante+Exemplo,+Rua+das+Flores,+120"
+        toca("Enviar", conversa("Maria", mensagem))
+        toca("Rotas", foto("Maps", "com.google.android.apps.maps", texto("Restaurante Exemplo"), botao("Rotas"), botao("Salvar")))
+        toca("Iniciar", foto("Maps", "com.google.android.apps.maps", texto("12 min"), botao("Iniciar")))
+        assertEquals(emptyList(), pessoa.cartoes)
+        assertEquals(1, pessoa.avisos.size)
     }
 
     @Test

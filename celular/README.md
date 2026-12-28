@@ -169,9 +169,14 @@ No cartão de uma mensagem, **Enviar sempre** vale para aquele aplicativo, e tam
 perguntar. Daí em diante, ele mostra por três segundos para quem vai e o que diz, e envia. Para impedir, toque em
 **Cancelar**, no boneco ou na tela.
 
-Ele ainda pergunta quando a mensagem fala de dinheiro, leva código, senha, documento ou endereço de site, é longa, é
-legenda de foto ou vai para um banco; quando não dá para ler quem recebe; e depois de três pessoas em dez minutos. E-mail
+Ele ainda pergunta quando a mensagem fala de dinheiro, leva código, senha, documento ou link, é longa, é legenda de
+foto ou vai para um banco; quando não dá para ler quem recebe; e depois de três pessoas em dez minutos. E-mail
 e publicação nunca vão direto. Pagar e apagar continuam só com o seu dedo.
+
+O único link que vai direto é o de um lugar no Google Maps.
+
+Para não parar nem na primeira vez, ligue antes os aplicativos em **O que guardei**, **Liberar aplicativos**. Banco nunca
+aparece nessa lista.
 
 O risco: se ele errar a pessoa e você não estiver olhando, a mensagem vai. Para desfazer, na tela do
 Piko, **Perguntar antes de enviar**.

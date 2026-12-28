@@ -174,7 +174,7 @@ class Atendente(private val relogio: () -> Long = System::currentTimeMillis) {
         if (!e.pronto || !e.sozinho || !e.naHora(hora)) return false
         val quem = normalizar(n.de)
         if (!e.conhece(n)) return false
-        if (juizo(n, resposta)?.direto != true || n.textos.any { Regras.delicada(it) }) return false
+        if (juizo(n, resposta)?.direto != true || Regras.delicada(resposta) || n.textos.any { Regras.delicada(it) }) return false
         foram.removeAll { relogio() - it.second > HORA }
         return foram.size < POR_HORA && foram.count { it.first == "${n.app.pacote} $quem" } < POR_CONTATO
     }

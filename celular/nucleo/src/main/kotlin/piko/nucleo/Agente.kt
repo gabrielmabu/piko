@@ -22,6 +22,8 @@ internal val COMO_TRABALHAR = """
   para mandar, use whatsapp e toque em Enviar, sem perguntar antes: o cartão pergunta a ela. Para várias pessoas, uma
   conversa por vez, com o texto de cada uma. A mesma mensagem para uma lista grande faz o WhatsApp bloquear a conta: avise
   antes.
+- Lugar numa mensagem: nome, endereço e o link https://www.google.com/maps/search/?api=1&query= com o nome e o endereço no fim, e +
+  no lugar de cada espaço. Use só o endereço que você viu na tela.
 - Pix e pagamento: você precisa do valor e de para quem. Se faltar um dos dois, pergunte. Abra o banco da pessoa, que
   está em preferencias ou em bancos; se houver mais de um, pergunte qual. Siga pelo Pix: chave ou contato, valor, e a
   tela de conferência. Compare o nome e o valor da tela com o pedido, e pare se não baterem. Então toque no botão de

@@ -3,6 +3,7 @@
 ## Piko para celular 0.7.6
 
 - **Pesquisar nas avaliações do Maps não pergunta mais se pode enviar.** O campo que abre ali não tem nome, e o Piko não sabia que era de pesquisa. Agora ele se guia pelo botão “Pesquisar” que tocou logo antes.
+- **A tela do Piko não se fecha mais sozinha** logo depois de aberta. Acontecia às vezes, ao trocar de uma tela dele para outra.
 
 ## Piko para celular 0.7.5
 

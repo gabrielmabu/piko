@@ -1605,6 +1605,14 @@ def fechar(pessoa):
     celular("input", "keyevent", "KEYCODE_HOME")
     pessoa.pedir("que horas são", iter(()))
     conferir("e ele continua ligado", pessoa.terminar())
+    # Uma tela dá lugar a outra, e a inicial pisca no meio: isso não é a pessoa saindo.
+    ficou = []
+    for parte in ("FALAR", "PERMISSOES") * 3:
+        abrir_tela("AssuntoActivity", parte)
+        time.sleep(3)
+        ficou.append(bool(re.search(rf"ResumedActivity.*? {PIKO}/", celular("dumpsys", "activity", "activities"))))
+    conferir("trocar de tela dentro do Piko não fecha nenhuma", all(ficou))
+    celular("input", "keyevent", "KEYCODE_HOME")
 
 
 def atalho(pessoa):

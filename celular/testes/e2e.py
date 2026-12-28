@@ -1229,6 +1229,24 @@ def voz(pessoa):
     conferir("respondeu ao que foi escrito", dito and dito.startswith(("São ", "É ")))
     time.sleep(1)
     fotografar("falando")
+    # A escolha da voz só aparece com a fala ligada. Quais vozes há, depende do celular.
+    toque(botao_da_pagina(pessoa, "Voz do Piko", "FALAR"))
+    time.sleep(1)
+    conferir("a tela oferece as vozes do celular", achar_na_pagina(pessoa, "Vozes do Android"))
+    primeira = achar_na_pagina(pessoa, "Voz 1")
+    if primeira:
+        toque(primeira)
+        time.sleep(1)
+        conferir("escolheu outra voz", achar_na_pagina(pessoa, "Voz 1  ✓"))
+    fotografar("voz-escolher")
+    pessoa.pedir("que horas são", iter(()))
+    conferir("com a voz escolhida, responde", pessoa.terminar())
+    if primeira:
+        toque(botao_da_pagina(pessoa, "Voz do Piko", "FALAR"))
+        time.sleep(1)
+        toque(achar_na_pagina(pessoa, "Padrão do celular"))
+        time.sleep(1)
+        conferir("e voltou à padrão", achar_na_pagina(pessoa, "Padrão do celular  ✓"))
     recado("--ez", "fala", "false")
 
 
@@ -1361,13 +1379,6 @@ def boneco(pessoa):
     toque(botao_da_pagina(pessoa, "Boneco na tela", "FALAR"))
     time.sleep(1)
     conferir("a pessoa pediu, e ele voltou para a tela", boneco_a_vista())
-    toque(botao_da_pagina(pessoa, "Voz do Piko", "FALAR"))
-    time.sleep(1)
-    toque(achar_na_pagina(pessoa, "Padrão do celular  ✓"))
-    time.sleep(1)
-    fotografar("voz-escolher")
-    conferir("a tela oferece as vozes do celular", achar_na_pagina(pessoa, "Vozes do Android"))
-    print("   PRIMEIRA VOZ:", achar_na_pagina(pessoa, "Voz 1"), flush=True)
     toque(botao_da_pagina(pessoa, "Desligar o Piko"))
     time.sleep(3)
     fotografar("desligado-na-tela")

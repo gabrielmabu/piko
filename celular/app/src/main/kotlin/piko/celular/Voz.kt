@@ -16,7 +16,16 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.speech.tts.Voice
+import piko.nucleo.VozDoCelular
 import java.util.Locale
+
+/** Há motor de voz que quebra ao ser perguntado. Sem a lista, fica a voz padrão. */
+fun TextToSpeech.vozes(): Collection<Voice> = runCatching { voices }.getOrNull().orEmpty()
+
+private fun Voice.brasileira() = runCatching { locale.isO3Language == "por" && locale.isO3Country == "BRA" }.getOrDefault(false)
+
+fun Voice.comoEscolha() = VozDoCelular(name, brasileira(), isNetworkConnectionRequired, TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in features.orEmpty())
 
 /** Ouve e fala com o que o Android já tem. Só a linha principal usa. */
 class Voz(private val contexto: Context) {
@@ -34,6 +43,9 @@ class Voz(private val contexto: Context) {
     private val jeito = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANT).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
     private val foco = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(jeito).build()
     private var boca: TextToSpeech? = null
+    private val config = Config(contexto)
+    private var padrao: Voice? = null // a que o celular usa quando ela não escolheu nenhuma
+    private val deNovo = mutableSetOf<String>() // o que a voz escolhida não conseguiu dizer, e vai na padrão
 
     val ouvindo get() = ouvido != null
     val falando get() = aFalar.isNotEmpty()
@@ -64,6 +76,7 @@ class Voz(private val contexto: Context) {
             return
         }
         boca.language = Locale.forLanguageTag("pt-BR")
+        padrao = boca.voice
         boca.setAudioAttributes(jeito)
         boca.setOnUtteranceProgressListener(
             object : UtteranceProgressListener() {
@@ -72,15 +85,31 @@ class Voz(private val contexto: Context) {
                 override fun onDone(id: String?) = acabou(id)
 
                 @Deprecated("O Android ainda chama este em aparelho antigo.")
-                override fun onError(id: String?) = acabou(id)
+                override fun onError(id: String?) = falhou(id)
             },
         )
         pronta = true
         aFalar.keys.toList().forEach(::soltar)
     }
 
+    /** Ela mexeu nas vozes do celular: na próxima fala, começo do zero. No meio de uma, deixo acabar. */
+    fun recomecar() {
+        if (falando) return
+        boca?.shutdown()
+        boca = null
+        pronta = false
+        muda = false
+    }
+
     private fun acabou(id: String?) {
-        principal.post { if (aFalar.remove(id) != null && aFalar.isEmpty()) calou() }
+        principal.post { if (aFalar.remove(id).also { deNovo.remove(id) } != null && aFalar.isEmpty()) calou() }
+    }
+
+    /** A voz da internet falha sem sinal. A frase não pode se perder: digo com a do celular. */
+    private fun falhou(id: String?) {
+        principal.post {
+            if (id != null && id in aFalar && config.voz.isNotEmpty() && deNovo.add(id)) soltar(id) else acabou(id)
+        }
     }
 
     fun falar(frase: String) {
@@ -93,11 +122,14 @@ class Voz(private val contexto: Context) {
 
     private fun soltar(id: String) {
         som.requestAudioFocus(foco)
+        val escolhida = config.voz.takeIf { it.isNotEmpty() && id !in deNovo }?.let { nome -> boca?.vozes()?.firstOrNull { it.name == nome } } ?: padrao
+        if (escolhida != null && escolhida != boca?.voice) boca?.voice = escolhida
         if (boca?.speak(aFalar[id], TextToSpeech.QUEUE_ADD, null, id) != TextToSpeech.SUCCESS) acabou(id)
     }
 
     fun calar() {
         aFalar.clear()
+        deNovo.clear()
         aoCalar = null
         boca?.stop()
         som.abandonAudioFocusRequest(foco)

@@ -11,11 +11,13 @@ import android.provider.Settings
 import android.text.InputType
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.speech.tts.TextToSpeech
 import piko.nucleo.App
 import piko.nucleo.Chamado
 import piko.nucleo.DA_ROTINA
 import piko.nucleo.PARA_APRENDER
 import piko.nucleo.Regras
+import piko.nucleo.VozDoCelular
 import piko.nucleo.chamado
 import piko.nucleo.comoPedir
 import piko.nucleo.gastoEmReais
@@ -23,6 +25,8 @@ import piko.nucleo.nomeOuvido
 import piko.nucleo.normalizar
 import piko.nucleo.quandoFalado
 import piko.nucleo.serveDeApelido
+import piko.nucleo.vozesParaEscolher
+import java.util.Locale
 import java.time.LocalDateTime
 import kotlin.concurrent.thread
 
@@ -81,7 +85,60 @@ class AssuntoActivity : Pagina() {
             addView(chave("Responder falando", config.fala) { sim -> config.fala = sim; refazer() })
             addView(texto(if (config.fala) "Falo e escrevo." else "Respondo só por escrito.", 15f, cor = Painel.CLARO))
         }
+        if (config.fala) escolherVoz()
         chamarPeloNome()
+    }
+
+    private var prova: TextToSpeech? = null // só para a pessoa ouvir antes de escolher
+    private var vozes: List<Pair<VozDoCelular, String>>? = null
+
+    private fun escolherVoz() {
+        if (prova == null) prova = TextToSpeech(applicationContext) { _ -> principal.post(::listarVozes) }
+        val lista = vozes
+        val atual = lista?.firstOrNull { it.first.nome == config.voz }?.second ?: "padrão do celular"
+        dobra("Voz do Piko", if (lista == null) "procurando…" else atual) {
+            if (lista?.isEmpty() == true) addView(texto("Não achei voz brasileira neste celular. Instale uma nas vozes do Android.", 16f, cor = Painel.CLARO))
+            if (!lista.isNullOrEmpty()) addView(texto("Toque para ouvir e escolher.", 16f, cor = Painel.CLARO))
+            (lista.orEmpty().map { it.first.nome to it.second } + ("" to "Padrão do celular")).forEach { (nome, rotulo) ->
+                addView(pilula(if (nome == config.voz) "$rotulo  ✓" else rotulo, forte = nome == config.voz).apply { setOnClickListener { escolher(nome) } }, embaixo(8))
+            }
+            if (lista.orEmpty().any { it.first.internet }) mais(
+                "As vozes pela internet podem soar melhor, mas o que eu falo passa pelo serviço de voz do celular, e isso inclui as mensagens que " +
+                    "eu conto. Sem sinal, uso a padrão.",
+            )
+            addView(pilula("Vozes do Android", forte = false).apply { setOnClickListener { vozesDoAndroid() } }, embaixo(16))
+        }
+    }
+
+    private fun listarVozes() {
+        val prova = prova ?: return
+        vozes = vozesParaEscolher(prova.vozes().map { it.comoEscolha() })
+        PikoServico.vivo?.atendimento?.trocarVoz()
+        refazer()
+    }
+
+    /** Lá ela pode instalar outra voz ou trocar o motor: na volta, pergunto tudo de novo. */
+    private fun vozesDoAndroid() {
+        prova?.shutdown()
+        prova = null
+        vozes = null
+        abrir(Intent("com.android.settings.TTS_SETTINGS"))
+    }
+
+    private fun escolher(nome: String) {
+        config.voz = nome
+        prova?.run {
+            language = Locale.forLanguageTag("pt-BR") // volta à padrão
+            vozes().firstOrNull { it.name == nome }?.let { voice = it }
+            speak("Oi, eu sou o Piko. Chegou uma mensagem para você. Quer responder?", TextToSpeech.QUEUE_FLUSH, null, "prova")
+        }
+        refazer()
+    }
+
+    override fun onDestroy() {
+        prova?.shutdown()
+        prova = null
+        super.onDestroy()
     }
 
     private fun chamarPeloNome() = quadro {

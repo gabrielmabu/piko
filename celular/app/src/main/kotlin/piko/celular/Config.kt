@@ -111,6 +111,11 @@ class Config(contexto: Context) : Memoria, Gasto {
         get() = JSONArray(guardado.getString("notas", "[]")).let { lista -> List(lista.length()) { lista.getString(it) } }
         set(valor) = guardado.edit().putString("notas", JSONArray(valor).toString()).apply()
 
+    /** O nome que o Android dá à voz escolhida. Vazio é a padrão do celular. */
+    var voz: String
+        get() = guardado.getString("voz", "")!!
+        set(valor) = guardado.edit().putString("voz", valor).apply()
+
     override var liberados: Set<String>
         get() = guardado.getStringSet("liberados", emptySet())!!.toSet()
         set(valor) = guardado.edit().putStringSet("liberados", valor).apply()

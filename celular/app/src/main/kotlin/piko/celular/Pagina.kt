@@ -33,7 +33,7 @@ abstract class Pagina : Activity() {
     protected lateinit var lista: LinearLayout
     protected var volta = false // a pessoa foi a outra tela resolver algo, e quer encontrar esta quando voltar
 
-    private val principal = Handler(Looper.getMainLooper())
+    protected val principal = Handler(Looper.getMainLooper())
     private val saiu = Runnable(::sair)
 
     override fun onCreate(guardado: Bundle?) {

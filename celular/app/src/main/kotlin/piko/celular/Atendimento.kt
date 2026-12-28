@@ -163,6 +163,8 @@ class Atendimento(private val servico: PikoServico) : Presenca, Pessoa {
 
     fun girou() = painel.girou()
 
+    fun trocarVoz() = voz.recomecar()
+
     /** A pessoa escolheu ver o mascote sempre, ou só enquanto eu trabalho. */
     fun mostrarBoneco() {
         painel.fica = config.boneco

@@ -19,8 +19,7 @@ class PikoServico : AccessibilityService() {
         private set
     private var cheguei = false // já vi quem estava na frente quando me ligaram
     private val principal = Handler(Looper.getMainLooper())
-    private val fechaPagina = Runnable(::fecharPagina)
-    private var deixada: Pagina? = null // a minha tela que vi com a inicial na frente, uma vez
+    private val fechaPagina = Runnable { if (noInicio()) pagina?.sair() }
 
     override fun onServiceConnected() {
         atendimento = Atendimento(this).also { it.abrir() }
@@ -60,17 +59,6 @@ class PikoServico : AccessibilityService() {
         if (pagina == null) return
         principal.removeCallbacks(fechaPagina) // quem acabou de abrir a minha tela ainda tem a inicial na frente por um instante
         principal.postDelayed(fechaPagina, 500)
-    }
-
-    /**
-     * A pessoa saiu da minha tela? Quando uma tela minha dá lugar a outra, a inicial também aparece por um instante, e fechar ali levaria a que
-     * acabou de abrir. Por isso só fecho se, meio segundo depois, a inicial continua na frente e a minha tela é a mesma.
-     */
-    private fun fecharPagina() {
-        val vista = pagina?.takeIf { noInicio() }
-        val saiu = vista != null && vista === deixada
-        deixada = vista.takeUnless { saiu }
-        if (saiu) vista?.sair() else if (vista != null) principal.postDelayed(fechaPagina, 500)
     }
 
     /** A pessoa não me quer ligado: só volto quando ela pedir. */

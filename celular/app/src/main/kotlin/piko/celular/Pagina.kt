@@ -1,8 +1,8 @@
 package piko.celular
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Activity
-import android.app.ActivityManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
@@ -26,7 +26,6 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
-import java.lang.ref.WeakReference
 
 /** Uma tela do próprio Piko: uma coluna de cartões que rola. Ela se monta de novo sempre que aparece. */
 abstract class Pagina : Activity() {
@@ -35,9 +34,11 @@ abstract class Pagina : Activity() {
 
     protected val principal = Handler(Looper.getMainLooper())
     private val saiu = Runnable(::sair)
+    private var aVista = false
 
     override fun onCreate(guardado: Bundle?) {
         super.onCreate(guardado)
+        vivas += this
         lista = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(20), dp(20), dp(28))
@@ -60,19 +61,20 @@ abstract class Pagina : Activity() {
         if (PikoServico.vivo == null && Config(this).ligar && Volta.liberada(this)) Volta.ligar(this)
         super.onResume()
         volta = false
-        ultima = WeakReference(this)
         PikoServico.pagina = this // a lista de recentes abre por cima, e esta tela nem para: quem vê isso é o serviço
         refazer()
     }
 
     override fun onStart() {
         super.onStart()
+        aVista = true
         principal.removeCallbacks(saiu)
     }
 
     /** Ela pode estar voltando agora mesmo, e o Android põe a tela nova no lugar desta. Espero um instante: se voltou, não há o que fechar. */
     override fun onStop() {
         super.onStop()
+        aVista = false
         if (PikoServico.pagina === this) PikoServico.pagina = null
         principal.postDelayed(saiu, 500)
     }
@@ -83,10 +85,15 @@ abstract class Pagina : Activity() {
      */
     fun sair() {
         val apagou = !getSystemService(PowerManager::class.java).isInteractive
-        // Num celular lento, só fico sabendo que saí depois de ela já ter me aberto de novo, e fecharia a tela nova.
-        val outra = ultima?.get()?.let { it !== this && it.taskId == taskId && !it.isFinishing } == true
+        val outra = vivas.any { it !== this && it.aVista && !it.isFinishing }
         if (outra || volta || apagou || isFinishing || isDestroyed || isChangingConfigurations) return
-        getSystemService(ActivityManager::class.java).appTasks.filter { it.taskInfo.taskId == taskId }.forEach { it.finishAndRemoveTask() }
+        // Cada uma fecha a si mesma, e a última leva a tarefa. Fechar a tarefa de uma vez levaria a tela nova, que ela já pediu e ainda não abriu.
+        vivas.filter { !it.isFinishing }.reversed().forEach { it.finishAndRemoveTask() }
+    }
+
+    override fun onDestroy() {
+        vivas -= this
+        super.onDestroy()
     }
 
     fun refazer() {
@@ -329,7 +336,8 @@ abstract class Pagina : Activity() {
         /** A pessoa saiu daqui para ligar o serviço, e quer voltar quando ele ligar. */
         var ligando = false
 
-        /** A tela do Piko que apareceu por último. */
-        private var ultima: WeakReference<Pagina>? = null
+        /** As telas do Piko que existem agora, da mais antiga para a mais nova. */
+        @SuppressLint("StaticFieldLeak") // cada uma se tira daqui quando acaba
+        private val vivas = mutableListOf<Pagina>()
     }
 }

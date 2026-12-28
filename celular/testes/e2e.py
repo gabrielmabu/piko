@@ -1607,12 +1607,22 @@ def fechar(pessoa):
     conferir("e ele continua ligado", pessoa.terminar())
     # Uma tela dá lugar a outra, e a inicial pisca no meio: isso não é a pessoa saindo.
     ficou = []
-    for parte in ("FALAR", "PERMISSOES") * 3:
-        abrir_tela("AssuntoActivity", parte)
+    for espera in (0, 0.2, 0.4, 0.6, 0.8, 1, 3):  # a troca pode vir antes, durante ou depois de a antiga se despedir
+        abrir_tela("AssuntoActivity", "FALAR")
+        time.sleep(espera)
+        abrir_tela("AssuntoActivity", "PERMISSOES")
         time.sleep(3)
         ficou.append(bool(re.search(rf"ResumedActivity.*? {PIKO}/", celular("dumpsys", "activity", "activities"))))
     conferir("trocar de tela dentro do Piko não fecha nenhuma", all(ficou))
+    abrir_tela("InicioActivity")
+    celular(
+        "am", "start", "-W", "-f", "0x10000000", "-n", f"{PIKO}/piko.celular.AssuntoActivity", "--es", "parte", "FALAR"
+    )
+    time.sleep(2)
     celular("input", "keyevent", "KEYCODE_HOME")
+    time.sleep(4)
+    lista = celular("dumpsys", "activity", "recents").split("Visible recent tasks")[-1]
+    conferir("com uma tela em cima da outra, as duas saem da lista", PIKO not in lista)
 
 
 def atalho(pessoa):

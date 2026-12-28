@@ -107,6 +107,7 @@ private val SAI = Regex(
         "editar.*|alterar.*|mudar.*|trocar.*|corrigir.*|ver (?:mais|detalhes).*|(?:mostrar|ocultar|esconder|exibir).*|" +
         "adicionar (?:uma )?(?:mensagem|descricao).*|limpar.*|pesquisar.*|buscar.*)$",
 )
+private val COMECA_BUSCA = Regex("^(?:pesquis(?:ar?|e)|procur(?:ar|e)|bus(?:car|que)|search)\\b")
 private val BUSCA = inteiras("pesquisar?", "pesquise", "procurar?", "buscar?", "busque", "search", "endereco", "url", "address", "encontrar", "filtrar")
 
 private val BANCO = inteiras(
@@ -311,6 +312,17 @@ object Regras {
         val diz = tela.itens.any { !it.preenche && it.partes.isEmpty() && COMPROVA.containsMatchIn(normalizar(it.nome)) }
         val mostrados = operacao(tela).valores
         return diz && (esperados.isEmpty() || mostrados.isEmpty() || mostrados.any { it in esperados })
+    }
+
+    /**
+     * Um campo de pesquisa, olhado antes de escrever nele. Em muitos aplicativos o “Pesquisar” é só a dica: some quando o texto entra, e às
+     * vezes nem é do campo, é um texto desenhado dentro dele. Numa conversa não vale: ali, errar mandaria uma mensagem.
+     */
+    fun pesquisa(tela: Tela, campo: Item): Boolean {
+        if (conversa(tela) || conversa(tela.pacote) || campo.tipo != Tipo.CAMPO) return false
+        val lugar = campo.no.caixa
+        val dentro = tela.itens.filter { it.tipo == Tipo.TEXTO && lugar.largura > 0 && it.no.caixa.x in lugar.esquerda..lugar.direita && it.no.caixa.y in lugar.topo..lugar.base }
+        return (listOf(campo.nome, campo.pista, campo.valor) + dentro.map { it.nome }).any { COMECA_BUSCA.containsMatchIn(normalizar(it)) }
     }
 
     fun ehBusca(item: Item) = BUSCA.containsMatchIn(normalizar("${item.nome} ${item.pista}"))

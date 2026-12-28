@@ -102,6 +102,7 @@ class Ferramentas(
 ) {
     var pedido = ""
         private set
+    private var buscando: Triple<String, String, String>? = null // aplicativo, campo e o que pesquisei nele
     private var ouvi = true // o pedido passou por mim, e dá para comparar com a tela
 
     /** O que rodou de verdade neste pedido. É por aqui que se sabe se a IA está dizendo a verdade. */
@@ -178,6 +179,7 @@ class Ferramentas(
         repetidas.clear()
         licencas.clear()
         autorizada = null
+        buscando = null
         imagem = null
         antesDasFotos = null
         celular.pessoaTocou() // o que ela fez antes de pedir não é interrupção
@@ -735,7 +737,12 @@ class Ferramentas(
         if (julgar(tela, item, gesto, dito).peso == Peso.LIVRE) licenca(tela)
     }
 
-    private fun julgar(tela: Tela, item: Item?, gesto: Gesto, dito: String) = Regras.julgar(tela, item, gesto, pedido, dito, celular.meuPacote, ouvi)
+    private fun julgar(tela: Tela, item: Item?, gesto: Gesto, dito: String): Juizo {
+        val juizo = Regras.julgar(tela, item, gesto, pedido, dito, celular.meuPacote, ouvi)
+        // O Enter de uma pesquisa só procura. Com dinheiro na tela, continua valendo a regra do dinheiro.
+        val procura = gesto == Gesto.ENTER && item != null && buscando == Triple(tela.pacote, item.id, item.valor) && !Regras.financeiro(tela)
+        return if (procura && juizo.peso != Peso.NUNCA) Juizo(Peso.LIVRE) else juizo
+    }
 
     private fun citou(app: String, pacote: String, banco: Boolean): Boolean {
         val pedido = normalizar(pedido)
@@ -993,6 +1000,7 @@ class Ferramentas(
         semInsistir("escrever ${campo.id} $texto", tela)
         val completo = comTelefone(texto)
         conferirDestino(tela, texto)
+        val pesquisa = Regras.pesquisa(tela, campo) || buscando == Triple(tela.pacote, campo.id, campo.valor)
         if (!celular.escrever(campo.no, completo)) throw NaoDeu("o campo não aceitou o texto. Toque nele e tente de novo")
         agiu = true
         celular.esperarQuieta()
@@ -1003,6 +1011,8 @@ class Ferramentas(
         // “50,00” vira “R$ 50,00” em muitos campos. Só vale para número: numa frase, os algarismos não são o que importa.
         val formatou = completo.none { it.isLetter() } && algarismos(completo).isNotEmpty() && algarismos(mostra) == algarismos(completo)
         val certo = ficou == null || formatou || normalizar(mostra).replace(" ", "") == normalizar(completo).replace(" ", "")
+        // O id sai do nome, e o campo que perdeu a dica ganha outro: vale o que tem agora o texto que escrevi.
+        buscando = if (pesquisa && certo && ficou != null && depois.pacote == tela.pacote) Triple(depois.pacote, ficou.id, mostra) else null
         val recado = if (certo) "escrevi" else "escrevi, mas o campo mostra “${cortar(mostra, 100)}”"
         if (!enter) return recado
         if (!certo) throw NaoDeu("$recado. Não apertei Enter")

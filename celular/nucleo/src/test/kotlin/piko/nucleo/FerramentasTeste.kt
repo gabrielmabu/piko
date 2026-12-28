@@ -754,6 +754,46 @@ class FerramentasTeste {
         assertEquals("abrir conversa 5511987654321: Oi", celular.feitos.last())
     }
 
+    /** Como nas avaliações do Maps: escrito o texto, nada mais diz que o campo é de pesquisa. */
+    private fun avaliacoes(escrito: String, dica: String, desenhada: Boolean, pacote: String = "com.google.android.apps.maps"): Foto {
+        val lugar = Caixa(40, 300, 1040, 400)
+        val campo = No(dica = if (desenhada || escrito.isNotEmpty()) "" else dica, texto = escrito, editavel = true, focado = true, caixa = lugar, origem = "campo")
+        val solta = if (desenhada && escrito.isEmpty()) arrayOf(No(texto = dica, caixa = Caixa(60, 320, 500, 380))) else emptyArray()
+        return foto("App", pacote, campo, *solta, texto("Restaurante Exemplo"))
+    }
+
+    @Test
+    fun `pesquisar dentro do aplicativo nao pede para enviar`() {
+        for (desenhada in listOf(false, true)) {
+            pessoa.cartoes.clear()
+            val f = ferramentas("abre o app", avaliacoes("", "Pesquisar avaliações", desenhada))
+            celular.efeitos["escrever campo"] = { celular.tela = avaliacoes(celular.feitos.last().removePrefix("escrever "), "", desenhada) }
+            val id = ler(celular.tela).itens.first { it.tipo == Tipo.CAMPO }.id
+            f.situacao()
+            memoria.liberados = setOf("com.google.android.apps.maps")
+            val saida = f.escrever(id, "parquinho", enter = true)
+            assertFalse(saida.erro, "$desenhada")
+            assertEquals(emptyList(), pessoa.cartoes, "$desenhada")
+        }
+    }
+
+    @Test
+    fun `campo que nao e de pesquisa e conversa continuam perguntando`() {
+        fun cartoes(dica: String, pacote: String = "com.google.android.apps.maps"): Int {
+            pessoa.cartoes.clear()
+            memoria.liberados = setOf(pacote)
+            val f = ferramentas("abre o app", avaliacoes("", dica, false, pacote))
+            celular.efeitos["escrever campo"] = { celular.tela = avaliacoes(celular.feitos.last().removePrefix("escrever "), dica, false, pacote) }
+            val id = ler(celular.tela).itens.first { it.tipo == Tipo.CAMPO }.id
+            f.situacao()
+            f.escrever(id, "parquinho", enter = true)
+            return pessoa.cartoes.size
+        }
+        assertEquals(1, cartoes("Conte como foi"))
+        assertEquals(1, cartoes("Escreva o que quer pesquisar"))
+        assertEquals(1, cartoes("Pesquisar ou mandar mensagem", "com.whatsapp"))
+    }
+
     @Test
     fun `sem acesso aos contatos, explica`() {
         val f = ferramentas("manda mensagem pra Maria")

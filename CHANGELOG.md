@@ -1,5 +1,9 @@
 # Novidades
 
+## Piko para celular 0.7.4
+
+- **Pesquisar dentro de um aplicativo não pede mais para enviar.** Acontecia ao procurar nas avaliações do Google Maps.
+
 ## Piko para celular 0.7.3
 
 - **O Piko manda link do Google Maps sem perguntar,** nos aplicativos em que você já deixou as mensagens irem direto. Outros links continuam perguntando.

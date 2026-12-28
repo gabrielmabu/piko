@@ -7,6 +7,7 @@
 | [Conscrypt](https://github.com/google/conscrypt) (Google) | a conexão segura do pareamento por Wi-Fi | Apache-2.0 |
 | [BoringSSL](https://boringssl.googlesource.com/boringssl/) (Google), dentro do Conscrypt | a criptografia dessa conexão | Apache-2.0 e ISC |
 | [Gabarito](https://github.com/naipefoundry/gabarito) (Naipe Foundry) | letra da página do projeto | OFL 1.1 |
+| [Lucide](https://github.com/lucide-icons/lucide) (Lucide e Feather) | desenhos da página do projeto | ISC e MIT |
 
 Ouvir e falar ficam por conta do Android. A ponte usa só o que já vem no Python.
 

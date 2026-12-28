@@ -3,7 +3,7 @@
 <p align="center">Fale o que precisa. Ele usa o celular.<br>Assistente de voz aberto e em português para Android.</p>
 <p align="center"><a href="https://github.com/gabrielmabu/piko/releases?q=celular"><b>Baixar para Android</b></a> · <a href="https://gabrielmabu.github.io/piko/">Página do projeto</a> · <a href="celular/README.md">Guia completo</a></p>
 
-<p align="center"><img src="docs/imagens/capa.png" width="800" alt="Um celular com uma conversa pronta e o cartão do Piko, que pergunta: Enviar esta mensagem?"></p>
+<p align="center"><img src="docs/imagens/capa.png" width="800" alt="Você pede, eu faço. Um celular com as orelhas do Piko mostra uma mensagem pronta e pergunta: Enviar esta mensagem?"></p>
 
 O Piko é um mascote que mora na tela do seu Android. Você fala, e ele abre os aplicativos, lê, toca e escreve por você.
 Antes de enviar, pagar ou apagar, ele mostra um cartão e espera o seu sim. É grátis e de código aberto.
